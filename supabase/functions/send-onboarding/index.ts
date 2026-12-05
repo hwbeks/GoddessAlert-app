@@ -1,11 +1,20 @@
+// send-onboarding — aangeroepen door pg_cron-job 9 ("send-onboarding-daily", 09:00 UTC).
+// Stuurt nieuwe gebruikers op dag 2 en dag 3 een onboarding-mail.
+// Alleen pg_cron mag deze functie aanroepen: zie ../_shared/cron-auth.ts.
+// De tijdcontrole hieronder blijft als vangnet staan, mocht de job vaker draaien.
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { rejectUnlessCron } from "../_shared/cron-auth.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-serve(async () => {
+serve(async (req) => {
+  const denied = await rejectUnlessCron(req);
+  if (denied) return denied;
+
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
   const now = new Date();
   const utcTime = now.toISOString().slice(11, 16);

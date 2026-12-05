@@ -9,7 +9,13 @@ project_id = "GoddessAlert-app"
 [functions.bright-worker]
 verify_jwt = false
 
-# send-reminders wordt aangeroepen door de Vercel-cron met een gedeeld geheim
-# (CRON_SECRET), niet met een Supabase-JWT. De functie controleert dat geheim zelf.
+# Deze functies worden alleen door pg_cron aangeroepen, met de cron-sleutel uit Vault
+# in plaats van een Supabase-JWT. Ze controleren die sleutel zelf (functions/_shared/cron-auth.ts).
 [functions.send-reminders]
+verify_jwt = false
+
+[functions.send-stats]
+verify_jwt = false
+
+[functions.send-onboarding]
 verify_jwt = false

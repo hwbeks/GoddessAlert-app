@@ -16,6 +16,18 @@ Het doel is dat elke schemawijziging als migratie in `supabase/migrations/` staa
 
 Zolang stap 2 niet gedaan is: **geen bestanden in `supabase/migrations/` zetten.** De Supabase-GitHub-koppeling kan die bij een push naar `main` op productie proberen uit te voeren.
 
+## Cron-sleutel vervangen
+
+pg_cron-jobs 7, 8 en 9 roepen Edge Functions aan met de sleutel `cron_secret` uit Supabase Vault. De functies kennen alleen de SHA-256-hash (Edge Function-secret `CRON_SECRET_SHA256`, controle in `supabase/functions/_shared/cron-auth.ts`). Een nieuwe sleutel maken zonder dat hij de database verlaat:
+
+1. In de database (als `postgres`, bijv. `npx supabase db query --remote=bcsyjkbhimsvbzufczyu --yes "<sql>"`):
+   `select vault.update_secret(id, new_secret := encode(extensions.gen_random_bytes(32), 'hex')) from vault.secrets where name = 'cron_secret';`
+2. De nieuwe hash opvragen:
+   `select encode(extensions.digest(decrypted_secret, 'sha256'), 'hex') from vault.decrypted_secrets where name = 'cron_secret';`
+3. Direct daarna: `npx supabase secrets set CRON_SECRET_SHA256=<hash> --remote=bcsyjkbhimsvbzufczyu`.
+
+Tussen stap 1 en 3 krijgen de jobs 401; doe het dus snel achter elkaar, en niet rond 09:00 of 21:00 UTC. Controleer daarna de logs van `send-reminders` (elke minuut 200).
+
 ## Opnieuw maken
 
 Zonder Docker, vanuit de map van de app (twee stappen, alleen lezen):

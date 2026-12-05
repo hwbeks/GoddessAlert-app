@@ -1,54 +1,18 @@
-// send-reminders — elke minuut aangeroepen door pg_cron-job 8 ("send-reminders-every-minute")
-// in de database. De verzendlogica vergelijkt op de minuut, dus die minuutplanning is nodig.
-//
-// Toegangscontrole (sinds 2026-12-05): de job stuurt "Authorization: Bearer <sleutel>" mee,
-// waarbij de sleutel uit Supabase Vault komt (naam: send_reminders_cron_secret).
-// Deze functie kent alleen de SHA-256-hash van die sleutel (secret CRON_SECRET_SHA256)
-// en weigert alles wat niet overeenkomt met 401. Ontbreekt de hash, dan weigert hij ook
-// (liever geen mail dan een open functie). De verzendlogica hieronder is ongewijzigd.
-//
-// Een nieuwe sleutel maken: nieuwe Vault-secret (vault.update_secret), daarna de hash
-// opnieuw berekenen en CRON_SECRET_SHA256 bijwerken.
-//
-// LET OP bij deployen: verify_jwt moet uit staan (de job stuurt geen Supabase-JWT,
-// maar deze sleutel). Dat staat vast in supabase/config.toml.
+// send-reminders — elke minuut aangeroepen door pg_cron-job 8 ("send-reminders-every-minute").
+// De verzendlogica vergelijkt op de minuut, dus die minuutplanning is nodig.
+// Alleen pg_cron mag deze functie aanroepen: zie ../_shared/cron-auth.ts.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { rejectUnlessCron } from "../_shared/cron-auth.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const CRON_SECRET_SHA256 = (Deno.env.get("CRON_SECRET_SHA256") || "").toLowerCase();
-
-// Vergelijkt twee strings zonder dat de duur verraadt hoeveel tekens overeenkomen.
-function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function isAuthorizedCron(req: Request): Promise<boolean> {
-  if (CRON_SECRET_SHA256.length !== 64) return false;
-  const header = req.headers.get("Authorization") || "";
-  const match = header.match(/^Bearer\s+(\S+)$/);
-  if (!match) return false;
-  return timingSafeEqual(await sha256Hex(match[1]), CRON_SECRET_SHA256);
-}
 
 serve(async (req) => {
-  if (!(await isAuthorizedCron(req))) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  const denied = await rejectUnlessCron(req);
+  if (denied) return denied;
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
   const now = new Date();

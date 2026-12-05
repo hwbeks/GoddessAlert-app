@@ -429,28 +429,28 @@ select cron.schedule('cleanup-old-data', '0 3 * * *', $job$select cleanup_old_da
 select cron.schedule('send-stats-twice-daily', '0 9,21 * * *', $job$
   select net.http_post(
     url := 'https://bcsyjkbhimsvbzufczyu.supabase.co/functions/v1/send-stats',
-    headers := '{"Content-Type": "application/json", "Authorization": "Bearer <VERWIJDERD: token stond in platte tekst in de job>"}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
     body := '{}'::jsonb
   );
-  $job$);
+$job$);
 
 -- job 8: actief
 select cron.schedule('send-reminders-every-minute', '* * * * *', $job$
   select net.http_post(
     url := 'https://bcsyjkbhimsvbzufczyu.supabase.co/functions/v1/send-reminders',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'send_reminders_cron_secret')
-    ),
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
     body := '{}'::jsonb
   );
-  $job$);
+$job$);
 
 -- job 9: actief
-select cron.schedule('send-onboarding-daily', '* * * * *', $job$
+select cron.schedule('send-onboarding-daily', '0 9 * * *', $job$
   select net.http_post(
     url := 'https://bcsyjkbhimsvbzufczyu.supabase.co/functions/v1/send-onboarding',
-    headers := '{"Content-Type": "application/json", "Authorization": "Bearer <VERWIJDERD: token stond in platte tekst in de job>"}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
     body := '{}'::jsonb
   );
-  $job$);
+$job$);
