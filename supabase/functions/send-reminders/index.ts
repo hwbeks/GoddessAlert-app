@@ -6,8 +6,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { rejectUnlessCron } from "../_shared/cron-auth.ts";
 import { unsubscribeLink } from "../_shared/unsubscribe.ts";
+import { APP_URL, box, button, escapeHtml, footnote, heading, label, layout, link, muted, row, sendMail, text } from "../_shared/mail.ts";
 
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -61,24 +61,14 @@ serve(async (req) => {
     const email = reminder.users?.email;
     if (!email) continue;
 
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + RESEND_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "GoddessAlert <hello@goddessalert.com>",
-        to: [email],
-        subject: "GoddessAlert Reminder: " + reminder.title,
-        html: `<div style="font-family:Georgia,serif;background:#0a0a0a;color:#ede8de;max-width:480px;margin:0 auto;padding:32px;border-radius:16px;">
-  <h2 style="color:#e8c97e;">GoddessAlert</h2>
-  <p style="font-size:16px;">Hey,</p>
-  <p style="font-size:16px;">You reminded yourself: <strong>${reminder.title}</strong></p>
-  <p style="color:#888070;font-size:13px;margin-top:24px;">
-    <a href="https://app.goddessalert.com" style="color:#e8c97e;">Open GoddessAlert</a>
-  </p>
-</div>`,
+    // Discreet: de eigen tekst van de reminder staat alleen in de mail, niet in het onderwerp.
+    await sendMail({
+      to: email,
+      subject: "Reminder for today",
+      html: layout({
+        preheader: "Something you wanted to remember today.",
+        body: label("Reminder") + heading(escapeHtml(reminder.title)) +
+          muted("You asked to be reminded of this today.") + button("Open the app"),
       }),
     });
 
@@ -156,70 +146,39 @@ serve(async (req) => {
     let subject = "";
     let html = "";
 
+    // Discreet: naam van de gebeurtenis alleen in de mail, niet in onderwerp of voorbeeldtekst.
+    const name = escapeHtml(event.name);
     if (reminderType === "advance") {
-      subject = `${event.emoji} ${event.name} in ${event.days_before} days — time to plan`;
-      html = `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-        <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-        <div style="font-size:20px;color:#f0ece0;margin-bottom:16px;">${event.emoji} ${event.name}</div>
-        <div style="font-size:14px;color:#888070;line-height:1.8;margin-bottom:24px;">
-          In <strong style="color:#e8c97e;">${event.days_before} days</strong> — ${eventDateFormatted}.
-        </div>
-        <div style="font-size:14px;color:#bbb5a5;line-height:1.8;margin-bottom:32px;">
-          Plenty of time to plan something thoughtful.<br>
-          A gift, a gesture, an experience together — your choice.<br><br>
-          The point isn't perfection. The point is that you saw it coming.
-        </div>
-        <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-      </div>`;
+      subject = `A date coming up in ${event.days_before} days`;
+      html = layout({
+        preheader: "Plenty of time to plan something.",
+        body: label(`In ${event.days_before} days · ${eventDateFormatted}`) + heading(name) +
+          text("Plenty of time to plan something thoughtful. A gift, a gesture, an experience together: your choice.") +
+          muted("The point isn't perfection. The point is that you saw it coming.") + button("Open the app"),
+      });
     } else if (reminderType === "day_before") {
-      subject = `${event.emoji} Tomorrow: ${event.name}`;
-      html = `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;border-top:3px solid #d4a574;">
-        <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-        <div style="font-size:20px;color:#f0ece0;margin-bottom:8px;">${event.emoji} Tomorrow is ${event.name}.</div>
-        <div style="font-size:13px;color:#d4a574;letter-spacing:1px;text-transform:uppercase;margin-bottom:24px;">A quick check</div>
-        <div style="font-size:15px;color:#bbb5a5;line-height:2;margin-bottom:24px;">
-          <div>✓&nbsp;&nbsp;Is the gift ready?</div>
-          <div>✓&nbsp;&nbsp;Have you planned the day?</div>
-          <div>✓&nbsp;&nbsp;Is there a card, a note, a flower?</div>
-        </div>
-        <div style="font-size:14px;color:#bbb5a5;line-height:1.8;margin-bottom:32px;">
-          If something is still missing, there's still time.<br>
-          Tonight is the last evening to make tomorrow what you want it to be.
-        </div>
-        <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-      </div>`;
+      subject = "A date coming up tomorrow";
+      html = layout({
+        preheader: "A quick check before tomorrow.",
+        body: label(`Tomorrow · ${eventDateFormatted}`) + heading(`Tomorrow is ${name}.`) +
+          text("A quick check:") +
+          box("Is the gift ready?<br>Have you planned the day?<br>Is there a card, a note, a flower?") +
+          muted("If something is still missing, there's still time. Tonight is the last evening to make tomorrow what you want it to be.") +
+          button("Open the app"),
+      });
     } else if (reminderType === "day_of") {
-      subject = `${event.emoji} Today is ${event.name}`;
-      html = `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:48px 32px;border-radius:12px;">
-        <div style="font-size:28px;color:#f5d690;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-        <div style="font-size:48px;text-align:center;margin:24px 0;">${event.emoji}</div>
-        <div style="font-size:22px;color:#f5d690;text-align:center;font-style:italic;margin-bottom:32px;">Today is the day.</div>
-        <div style="font-size:15px;color:#bbb5a5;line-height:1.9;margin-bottom:24px;">
-          Be the first to wish her.<br>
-          Look at her like you mean it.<br><br>
-          Even a small gesture, if it's genuine, lands deeper than a big one that isn't.
-        </div>
-        <div style="font-size:15px;color:#f5d690;line-height:1.9;font-style:italic;margin-bottom:32px;">
-          She will remember how today felt.<br>
-          Not the gift. The way you showed up.
-        </div>
-        <a href="https://app.goddessalert.com" style="display:inline-block;background:#f5d690;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-      </div>`;
+      subject = "A date today";
+      html = layout({
+        preheader: "Today is the day.",
+        body: label(`Today · ${eventDateFormatted}`) + heading(`Today is ${name}.`) +
+          text("Be the first to wish her. Look at her like you mean it.") +
+          text("Even a small gesture, if it's genuine, lands deeper than a big one that isn't.") +
+          muted("She will remember how today felt. Not the gift. The way you showed up.") +
+          button("Open the app"),
+      });
     }
 
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + RESEND_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "GoddessAlert <hello@goddessalert.com>",
-        to: [userEmail],
-        subject: subject,
-        html: html,
-      }),
-    });
+    await sendMail({ to: userEmail, subject, html });
 
     await supabase
       .from("events")
@@ -237,6 +196,9 @@ serve(async (req) => {
 
   let sentNudges = 0;
   const days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  const DAY_NAMES: Record<string, string> = {
+    sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday",
+  };
 
   for (const pref of allPrefs ?? []) {
     const timezone = pref.timezone || "Europe/Amsterdam";
@@ -262,29 +224,16 @@ serve(async (req) => {
     if (!email) continue;
 
     const unsub = await unsubscribeLink(pref.user_id, "email");
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + RESEND_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "GoddessAlert <hello@goddessalert.com>",
-        to: [email],
-        headers: unsub.headers,
-        subject: "Time to check in — GoddessAlert",
-        html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-          <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-          <div style="font-size:20px;color:#f0ece0;margin-bottom:16px;">Time to check in.</div>
-          <div style="font-size:14px;color:#888070;line-height:1.8;margin-bottom:32px;">
-            How have you been showing up this week? Take a moment to reflect and rate today's tip.
-          </div>
-          <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-          <div style="margin-top:40px;padding-top:24px;border-top:1px solid #2a2a2a;font-size:11px;color:#555;">
-            You receive this nudge every ${pref.notify_day} at ${pref.notify_time}.
-            <a href="https://app.goddessalert.com" style="color:#e8c97e;">Change settings</a>
-          </div>
-        ${unsub.footerHtml}</div>`,
+    await sendMail({
+      to: email,
+      subject: "Your weekly check-in",
+      headers: unsub.headers,
+      html: layout({
+        preheader: "A minute to look back on your week.",
+        body: heading("Time for your weekly check-in.") +
+          muted("How have you been showing up this week? It takes a minute.") + button("Open the app"),
+        footer: footnote(`You get this every ${DAY_NAMES[localDay]} at ${escapeHtml(pref.notify_time)}. ${link("Change this in Settings", APP_URL)}`) +
+          unsub.footerHtml,
       }),
     });
 
@@ -430,27 +379,16 @@ serve(async (req) => {
     if (!email) continue;
 
     const unsub = await unsubscribeLink(pref.user_id, "tips");
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + RESEND_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "GoddessAlert <hello@goddessalert.com>",
-        to: [email],
-        headers: unsub.headers,
-        subject: "💡 Your tip for today — GoddessAlert",
-        html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-          <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-          <div style="font-size:13px;color:#888070;margin-bottom:24px;letter-spacing:1px;text-transform:uppercase;">Your tip for today</div>
-          <div style="font-size:18px;color:#f0ece0;line-height:1.7;margin-bottom:32px;">${tip.content}</div>
-          ${!isPremium ? `<div style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:16px;margin-bottom:24px;font-size:12px;color:#888070;">
-            Upgrade to Premium for tips personalised to your most challenging areas.
-            <a href="https://app.goddessalert.com" style="color:#e8c97e;display:block;margin-top:8px;">Upgrade →</a>
-          </div>` : ""}
-          <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-        ${unsub.footerHtml}</div>`,
+    await sendMail({
+      to: email,
+      subject: "Today's idea",
+      headers: unsub.headers,
+      html: layout({
+        preheader: "One small thing for today.",
+        body: label("Today's idea") + box(escapeHtml(tip.content)) +
+          (!isPremium ? muted(`Premium tailors these ideas to the areas you find hardest. ${link("Upgrade", APP_URL)}`) : "") +
+          button("Open the app"),
+        footer: unsub.footerHtml,
       }),
     });
 
@@ -551,31 +489,22 @@ serve(async (req) => {
     if (!email) continue;
 
     const unsub = await unsubscribeLink(pref.user_id, "email");
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + RESEND_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "GoddessAlert <hello@goddessalert.com>",
-        to: [email],
-        headers: unsub.headers,
-        subject: "Your week in GoddessAlert — keep going",
-        html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-          <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-          <div style="font-size:20px;color:#f0ece0;margin-bottom:24px;">This week you:</div>
-          <div style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:20px 24px;margin-bottom:24px;">
-            <div style="margin-bottom:12px;font-size:14px;">✅ Completed <strong style="color:#e8c97e;">${completedReminders}</strong> reminder${completedReminders !== 1 ? "s" : ""}</div>
-            <div style="margin-bottom:12px;font-size:14px;">💡 Read <strong style="color:#e8c97e;">${tipsRead}</strong> tip${tipsRead !== 1 ? "s" : ""}</div>
-            <div style="font-size:14px;">🔥 Current streak: <strong style="color:#e8c97e;">${streak} day${streak !== 1 ? "s" : ""}</strong></div>
-          </div>
-          ${challengingArea ? `<div style="font-size:13px;color:#888070;margin-bottom:24px;line-height:1.6;">
-            Your most challenging area is <strong style="color:#f0ece0;">${challengingArea}</strong>. This week's tips were focused on that.
-          </div>` : ""}
-          <div style="font-size:15px;color:#e8c97e;font-style:italic;margin-bottom:32px;">Keep showing up.</div>
-          <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-        ${unsub.footerHtml}</div>`,
+    const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
+    await sendMail({
+      to: email,
+      subject: "Your week in review",
+      headers: unsub.headers,
+      html: layout({
+        preheader: "A short look back on your week.",
+        body: heading("Your week") +
+          box(
+            row("Reminders completed", String(completedReminders)) +
+            row("Tips read", String(tipsRead)) +
+            row("Current streak", plural(streak, "day")),
+          ) +
+          (challengingArea ? muted(`Your most challenging area is <strong>${challengingArea}</strong>. This week's tips were focused on that.`) : "") +
+          text("Keep showing up.") + button("Open the app"),
+        footer: unsub.footerHtml,
       }),
     });
 
