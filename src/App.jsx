@@ -74,7 +74,7 @@ function LoginScreen({ onNext }) {
 
 function OnboardingScreen({ onDone, currentUser }) {
   const [step, setStep] = useState(0);
-  const [data, setData] = useState({ herName: "", herBirthday: "", anniversary: "", alertDays: 7 });
+  const [data, setData] = useState({ herName: "", herBirthday: "", anniversary: "", alertDays: 7, weeklyEmail: false });
   const [saving, setSaving] = useState(false);
 
   async function saveAndContinue() {
@@ -118,6 +118,12 @@ function OnboardingScreen({ onDone, currentUser }) {
         }
       }
 
+      // Weekmails zijn opt-in: alleen aan als de gebruiker daar in de onboarding voor kiest.
+      await supabase.from("user_preferences").upsert(
+        { user_id: user.id, notify_email: data.weeklyEmail, updated_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+      );
+
       const { data: existingSub } = await supabase
         .from("subscriptions")
         .select("user_id")
@@ -134,9 +140,7 @@ function OnboardingScreen({ onDone, currentUser }) {
       }
     }
     try {
-      await supabase.functions.invoke("send-welcome", {
-        body: { email: user.email },
-      });
+      await supabase.functions.invoke("send-welcome");
     } catch (_) {}
 
     setSaving(false);
@@ -148,6 +152,20 @@ function OnboardingScreen({ onDone, currentUser }) {
     { icon: "cake", title: `When is ${data.herName || "her"} birthday?`, subtitle: "We'll remind you well before it sneaks up on you.", field: (<><label style={css.label}>Her birthday</label><input style={css.input} type="date" value={data.herBirthday} onChange={(e) => setData((d) => ({ ...d, herBirthday: e.target.value }))} /></>), canNext: data.herBirthday.length > 0 },
     { icon: "ring", title: "Your anniversary?", subtitle: "The date she definitely remembers. Make sure you do too.", field: (<><label style={css.label}>Anniversary date</label><input style={css.input} type="date" value={data.anniversary} onChange={(e) => setData((d) => ({ ...d, anniversary: e.target.value }))} /><button style={{ ...css.btnGhost, marginBottom: 12 }} onClick={() => setStep((s) => s + 1)}>Skip for now</button></>), canNext: true },
     { icon: "clock", title: "How early should we warn you?", subtitle: "You can change this per event later.", field: (<><label style={css.label}>Alert me this many days before</label><div style={{ display: "flex", gap: 10, marginBottom: 12 }}>{[3, 7, 14, 30].map((d) => (<button key={d} onClick={() => setData((x) => ({ ...x, alertDays: d }))} style={{ flex: 1, background: data.alertDays === d ? T.accent : T.accentSoft, color: data.alertDays === d ? T.onAccent : T.text, border: `1px solid ${data.alertDays === d ? T.accent : T.border}`, borderRadius: 12, padding: "14px 4px", fontSize: 14, fontWeight: "bold", cursor: "pointer", fontFamily: T.font }}>{d}d</button>))}</div></>), canNext: true },
+    { icon: "mail", title: "A weekly email?", subtitle: "A short check-in and a look back on your week. Off unless you turn it on.", field: (<>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
+        {[{ value: false, label: "No emails", hint: "Everything stays in the app." }, { value: true, label: "Yes, once a week", hint: "You can turn it off at any time." }].map((o) => {
+          const on = data.weeklyEmail === o.value;
+          return (
+            <button key={String(o.value)} onClick={() => setData((x) => ({ ...x, weeklyEmail: o.value }))} aria-pressed={on} style={{ textAlign: "left", background: on ? T.accentSoft : T.card, border: `1px solid ${on ? T.accent : T.border}`, borderRadius: 12, padding: "14px 16px", cursor: "pointer", fontFamily: T.font, color: T.text }}>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>{o.label}</div>
+              <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>{o.hint}</div>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.6, marginBottom: 12 }}>Emails come from "GA" with a neutral subject line. The sender address does include goddessalert.com.</div>
+    </>), canNext: true },
   ];
 
   const current = steps[step];
@@ -609,8 +627,6 @@ function MainApp({ partnerData }) {
       if (user) {
         await supabase.from("tip_ratings").upsert({ user_id: user.id, tip_id: currentTip.id, rating });
         await supabase.from("seen_tips").upsert({ user_id: user.id, tip_id: currentTip.id, rating: rating === "up" ? "up" : "down" }, { onConflict: "user_id,tip_id" });
-        if (rating === "up") await supabase.from("tips").update({ thumbs_up: (currentTip.thumbs_up || 0) + 1 }).eq("id", currentTip.id);
-        else await supabase.from("tips").update({ thumbs_down: (currentTip.thumbs_down || 0) + 1 }).eq("id", currentTip.id);
       }
     }
     setTimeout(() => { setShowRatingThanks(false); setGestureRating(null); setGestureDone(false); setTipIndex((i) => i + 1); }, 1800);
@@ -970,7 +986,7 @@ export default function GoddessAlert() {
   return (
     <div style={css.app}>
       {screen === "login" && <LoginScreen onNext={() => setScreen("onboarding")} />}
-      {screen === "onboarding" && <OnboardingScreen onDone={(data) => { setPartnerData(data); setScreen("assessment"); }} currentUser={currentUser} />}
+      {screen === "onboarding" && <OnboardingScreen onDone={(data) => { setPartnerData(data); setNotifyEmail(data.weeklyEmail); setScreen("assessment"); }} currentUser={currentUser} />}
       {screen === "assessment" && (
         <SelfAssessmentScreen
           onDone={() => setScreen("app")}
