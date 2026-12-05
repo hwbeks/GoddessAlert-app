@@ -39,7 +39,7 @@ Alleen in de database, niet in de code: `affiliates` (leeg) en `refunds`.
 
 Alle gebruikerstabellen hangen met `ON DELETE CASCADE` aan `auth.users` (direct of via `public.users`): het inlogaccount verwijderen ruimt alles op.
 
-Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function` (de laatste twee: onduidelijk waarvoor). Nagekeken: `bright-worker`, `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`; nog niet: `hyper-worker`, `rapid-function`. `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
+Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`. Alle zes nagekeken en beveiligd (2026-12-05). `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
 
 Herstelstap bij een kapotte Edge Function: Supabase dashboard → Edge Functions → naam → Editor → code opnieuw plakken → Deploy. De editor toont soms een lege template — nooit die leeg opslaan.
 
@@ -77,7 +77,8 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - Let op: `supabase secrets set/unset` verhoogt het versienummer van álle functies, ook als hun code niet verandert. De MCP-koppeling mag geen Vault gebruiken; `npx supabase db query --remote=bcsyjkbhimsvbzufczyu` (als `postgres`) wel.
 - **Opgelost — `get-tips`** (2026-12-05): nam de `userId` uit de body en werkte met de service role; met de anon key kon iedereen de tipgegevens van een ander opvragen (zwakste categorie, streak-niveau) en diens `seen_tips` wissen. Nu komt de gebruiker uit het inlogtoken via de gedeelde controle `supabase/functions/_shared/user-auth.ts` (`getSessionUser`), en gaat `submitted_by` niet meer mee. Getest: zonder sleutel en met anon key 401. Nog niet getest met een echte inlogsessie (app openen en kijken of de tip verschijnt). Nieuwe app-functies: altijd `getSessionUser`, nooit een id uit de body.
 - **Opgelost — `send-welcome`** (2026-12-05): stuurde de welkomstmail naar elk adres uit de body; met de anon key een open mailroute vanaf hello@. Nu alleen naar het adres van de ingelogde gebruiker (`getSessionUser`). Getest: zonder sleutel en met anon key 401; nog niet met een echte nieuwe aanmelding.
-- Overige functies (`hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
+- **Verwijderd — `hyper-worker` en `rapid-function`** (2026-12-05): twee identieke, ongebruikte kopieën van een vroege `bright-worker` met een volledig open mailrelay (vrije ontvanger, onderwerp en HTML vanaf hello@) en open Stripe-checkout. Live en uit de repo verwijderd (code nog in git, commit `8c334ba`). Of ze ooit misbruikt zijn, is niet te zien in de Supabase-logs; controle via het Resend-dashboard (verzonden mails sinds april) ligt bij de founder.
+- **Regel voor elke functie:** `verify_jwt` laat ook de publieke anon key door en is dus geen toegangscontrole. App-functies gebruiken `getSessionUser`, cron-functies `rejectUnlessCron`, en nooit een id of e-mailadres uit de body.
 
 **Opgelost op 2026-12-05** (details in de git-geschiedenis en `supabase/schema/changes/`):
 - Check-in-mails gingen bij 8 van de 10 gebruikers nooit uit (`'monday'` vs `'mon'`). `send-reminders` vergelijkt nu op drie letters; data en standaardwaarde zijn `'mon'`; `App.jsx` gebruikt `"mon"` (live met `nieuwe-stijl`).
@@ -98,13 +99,12 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - Tot die tijd is het formulier op de landingspagina verborgen met `hidden` op de sectie `<!-- ANONIEME INVITE -->` in `GoddessAlert-landing/index.html` (voorbereid 2026-12-05; door de founder via GitHub door te voeren).
 
 **Openstaand, op volgorde:**
-1. **Overige Edge Functions nakijken:** `hyper-worker`, `rapid-function`. (`bright-worker` kan bij een volgende wijziging ook `getSessionUser` gaan gebruiken.)
-2. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
-3. **Tips zijn zonder login leesbaar** via de tabel zelf (RLS), inclusief `submitted_by` (gebruikers-id). `get-tips` stuurt die kolom niet meer mee, maar de tabel moet nog beperkt worden tot ingelogde gebruikers, zonder die kolom.
-4. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
-5. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
-6. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
-7. **`service_role`-sleutel roteren** (zie hierboven).
+1. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
+2. **Tips zijn zonder login leesbaar** via de tabel zelf (RLS), inclusief `submitted_by` (gebruikers-id). `get-tips` stuurt die kolom niet meer mee, maar de tabel moet nog beperkt worden tot ingelogde gebruikers, zonder die kolom.
+3. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
+4. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
+5. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
+6. **`service_role`-sleutel roteren** (zie hierboven).
 
 **Bewust uitgesteld tot de relaunch:** lekwachtwoord-bescherming (alleen op Pro) en strengere wachtwoordeisen, omdat bestaande gebruikers anders mogelijk hun wachtwoord moeten wijzigen. De Advisor blijft dit tot die tijd melden.
 
