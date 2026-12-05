@@ -66,6 +66,6 @@ export async function unsubscribeLink(userId: string, kind: UnsubscribeKind) {
   return {
     url,
     headers,
-    footerHtml: `<div style="margin-top:16px;font-size:11px;color:#555;"><a href="${url}" style="color:#888070;">${LABELS[kind]}</a></div>`,
+    footerHtml: `<p style="margin:12px 0 0;font-size:12px;line-height:1.6;"><a href="${url}" style="color:#8A93A3;">${LABELS[kind]}</a></p>`,
   };
 }

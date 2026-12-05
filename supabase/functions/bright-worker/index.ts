@@ -19,8 +19,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { box, button, FROM_BILLING, footnote, heading, label, layout, link, muted, row, sendMail, text } from "../_shared/mail.ts";
 
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
 const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -48,28 +48,17 @@ function json(body: unknown, status = 200) {
   });
 }
 
+// Betaalmails houden de afzender "GoddessAlert": duidelijk van welk bedrijf ze komen.
 async function sendEmail(to: string, subject: string, html: string) {
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Authorization": "Bearer " + RESEND_API_KEY,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: "GoddessAlert <hello@goddessalert.com>",
-      to: [to],
-      subject,
-      html,
-    }),
-  });
+  await sendMail({ to, subject, html, from: FROM_BILLING });
 }
 
 function formatDate(ts: number): string {
-  return new Date(ts * 1000).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
+  return new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function formatAmount(cents: number, _currency: string): string {
-  return "€" + (cents / 100).toFixed(2).replace(".", ",");
+  return "€" + (cents / 100).toFixed(2);
 }
 
 // Vergelijkt twee strings zonder dat de duur verraadt hoeveel tekens overeenkomen.
@@ -179,7 +168,7 @@ serve(async (req) => {
       if (!user) return new Response("User not found", { status: 200 });
 
       const plan = sub.items.data[0].price.id === PRICE_YEARLY ? "yearly" : "monthly";
-      const planLabel = plan === "yearly" ? "Jaarlijks — €29,99/jaar" : "Maandelijks — €4,99/maand";
+      const planLabel = plan === "yearly" ? "Yearly, €29.99 per year" : "Monthly, €4.99 per month";
 
       await adminClient.from("subscriptions").upsert({
         user_id: user.id,
@@ -196,19 +185,16 @@ serve(async (req) => {
 
       await sendEmail(
         user.email!,
-        "Welcome to GoddessAlert Premium 💛",
-        `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-    <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-    <div style="font-size:20px;color:#f0ece0;margin-bottom:16px;">You're ready.</div>
-    <div style="font-size:14px;color:#888070;line-height:1.8;margin-bottom:32px;">Your GoddessAlert Premium subscription is active. From now on you'll receive daily tips, timely reminders, and insight into your relationship health.</div>
-    <div style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:20px 24px;margin-bottom:32px;">
-      <div style="font-size:11px;color:#888070;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;">Your subscription</div>
-      <div style="font-size:15px;color:#e8c97e;">${planLabel}</div>
-      <div style="font-size:13px;color:#888070;margin-top:4px;">Next payment: ${sub.current_period_end ? formatDate(sub.current_period_end) : "n/a"}</div>
-    </div>
-    <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open the app →</a>
-    <div style="margin-top:40px;padding-top:24px;border-top:1px solid #2a2a2a;font-size:11px;color:#555;">Questions? <a href="mailto:hello@goddessalert.com" style="color:#e8c97e;">hello@goddessalert.com</a></div>
-  </div>`
+        "Welcome to GoddessAlert Premium",
+        layout({
+          preheader: "Your subscription is active.",
+          body: heading("You're ready.") +
+            muted("Your Premium subscription is active. From now on you'll get daily ideas, timely reminders, and insight into your progress.") +
+            label("Your subscription") +
+            box(row("Plan", planLabel) + row("Next payment", sub.current_period_end ? formatDate(sub.current_period_end) : "n/a")) +
+            button("Open the app"),
+          footer: footnote(`Questions? ${link("hello@goddessalert.com", "mailto:hello@goddessalert.com")}`),
+        }),
       );
     }
 
@@ -234,15 +220,14 @@ serve(async (req) => {
           await sendEmail(
             email,
             "Payment received — GoddessAlert Premium",
-            `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-    <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-    <div style="font-size:14px;color:#888070;line-height:1.8;margin-bottom:32px;">We received your payment. Your subscription has been renewed.</div>
-    <div style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:20px 24px;margin-bottom:32px;">
-      <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="font-size:13px;color:#888070;">Amount</span><span style="font-size:13px;color:#f0ece0;">${formatAmount(invoice.amount_paid, invoice.currency)}</span></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;color:#888070;">Next payment</span><span style="font-size:13px;color:#f0ece0;">${formatDate(invoice.period_end)}</span></div>
-    </div>
-    <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open the app →</a>
-  </div>`
+            layout({
+              preheader: "Your subscription has been renewed.",
+              body: heading("Payment received") +
+                muted("We received your payment. Your subscription has been renewed.") +
+                box(row("Amount", formatAmount(invoice.amount_paid, invoice.currency)) + row("Next payment", formatDate(invoice.period_end))) +
+                button("Open the app"),
+              footer: footnote(`Questions? ${link("hello@goddessalert.com", "mailto:hello@goddessalert.com")}`),
+            }),
           );
         }
       }
@@ -265,16 +250,16 @@ serve(async (req) => {
           await sendEmail(
             email,
             isUrgent ? "Final reminder — your GoddessAlert access is expiring" : "Action required — GoddessAlert payment failed",
-            `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-    <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-    <div style="font-size:14px;color:#888070;line-height:1.8;margin-bottom:32px;">
-      ${isUrgent
-        ? "Multiple attempts to process your payment have failed. Your access will be suspended shortly."
-        : "Your payment could not be processed. Please update your payment details to keep your access."}
-    </div>
-    <a href="https://billing.stripe.com/p/login/test" style="display:inline-block;background:#e87e7e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Update payment details →</a>
-    <div style="margin-top:40px;padding-top:24px;border-top:1px solid #2a2a2a;font-size:11px;color:#555;">Need help? <a href="mailto:billing@goddessalert.com" style="color:#e8c97e;">billing@goddessalert.com</a></div>
-  </div>`
+            // Geen knop naar een Stripe-portaal: de oude link wees naar een testportaal.
+            // Zolang er geen echt klantportaal is, helpt billing@ bij het bijwerken.
+            layout({
+              preheader: "Your payment could not be processed.",
+              body: heading(isUrgent ? "Your access is about to expire" : "Your payment didn't go through") +
+                muted(isUrgent
+                  ? "Multiple attempts to process your payment have failed. Your access will be suspended shortly."
+                  : "Your payment could not be processed. Please update your payment details to keep your access.") +
+                text(`Email ${link("billing@goddessalert.com", "mailto:billing@goddessalert.com")} and we'll help you update your payment details.`),
+            }),
           );
         }
       }
@@ -295,12 +280,13 @@ serve(async (req) => {
           await sendEmail(
             email,
             "Your GoddessAlert subscription has been cancelled",
-            `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-    <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-    <div style="font-size:14px;color:#888070;line-height:1.8;margin-bottom:32px;">Your cancellation has been processed. Your data remains saved.</div>
-    <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Back to the app →</a>
-    <div style="margin-top:40px;padding-top:24px;border-top:1px solid #2a2a2a;font-size:11px;color:#555;">Questions? <a href="mailto:hello@goddessalert.com" style="color:#e8c97e;">hello@goddessalert.com</a></div>
-  </div>`
+            layout({
+              preheader: "Your cancellation has been processed.",
+              body: heading("Subscription cancelled") +
+                muted("Your cancellation has been processed. Your data remains saved.") +
+                button("Back to the app"),
+              footer: footnote(`Questions? ${link("hello@goddessalert.com", "mailto:hello@goddessalert.com")}`),
+            }),
           );
         }
       }
@@ -336,14 +322,13 @@ serve(async (req) => {
           await sendEmail(
             email,
             "Refund processed — GoddessAlert",
-            `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
-    <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
-    <div style="font-size:14px;color:#888070;line-height:1.8;margin-bottom:32px;">Your refund has been processed. The amount will be returned within 5-10 business days.</div>
-    <div style="background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:20px 24px;margin-bottom:32px;">
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;color:#888070;">Refunded amount</span><span style="font-size:13px;color:#7ee8a2;">${formatAmount(charge.amount_refunded, charge.currency)}</span></div>
-    </div>
-    <div style="margin-top:40px;padding-top:24px;border-top:1px solid #2a2a2a;font-size:11px;color:#555;">Questions? <a href="mailto:billing@goddessalert.com" style="color:#e8c97e;">billing@goddessalert.com</a></div>
-  </div>`
+            layout({
+              preheader: "Your refund has been processed.",
+              body: heading("Refund processed") +
+                muted("Your refund has been processed. The amount will be returned within 5 to 10 business days.") +
+                box(row("Refunded amount", formatAmount(charge.amount_refunded, charge.currency))),
+              footer: footnote(`Questions? ${link("billing@goddessalert.com", "mailto:billing@goddessalert.com")}`),
+            }),
           );
         }
       }
