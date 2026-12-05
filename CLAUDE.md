@@ -114,10 +114,10 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 4. **Schaalbaarheid `send-reminders`:** haalt elke minuut álle openstaande reminders en álle events op en filtert in de code. Indexen helpen daar niet. Werkt nu prima; wordt een probleem bij enkele honderden actieve gebruikers (orde 10.000 rijen per minuut). Oplossing: in SQL alleen de rijen selecteren die in het komende minuutvenster vallen (bijv. een databasefunctie), of reminders per uur plannen.
 
 **Mee te nemen in het herontwerp (`nieuwe-stijl`):**
-- Onboarding: een duidelijke keuze voor de weekmails (standaard uit), met de vermelding dat mails "GoddessAlert" in het onderwerp hebben.
+- ~~Onboarding: keuze voor de weekmails~~ **Klaar op `release-1`:** laatste onboardingstap "A weekly email?" (standaard "No emails"), opgeslagen in `user_preferences.notify_email`; vermeldt afzender "GA" en dat het afzendadres goddessalert.com bevat.
 - ~~Discrete onderwerpregels en neutrale afzendernaam~~ **Klaar en live (2026-12-05):** alle mails via `supabase/functions/_shared/mail.ts` (navy-stijl, afzender "GA", neutrale onderwerpen en preheader; "GoddessAlert" alleen bij betaalmails). **Nieuwe mails altijd via deze module**, gebruikerstekst altijd door `escapeHtml`, nooit eigen tekst of namen in het onderwerp.
 - **Open:** de mail "payment failed" wees naar een Stripe-testportaal; nu verwijst hij naar billing@. Een echt klantportaal (Stripe Customer Portal) instellen, of bij RevenueCat beheren via de App Store/Play Store.
-- Duimpjes-tellerregels uit `App.jsx` halen (zie tips hierboven).
+- ~~Duimpjes-tellerregels uit `App.jsx` halen~~ **Klaar op `release-1`:** beoordelingen alleen nog in `tip_ratings`.
 - **The Code: geen tab, geen paasei (besluit founder 2026-12-05).** Een tip of challenge kan een Romeins cijfer (I–VII, Source Serif) tonen dat naar dat principe in The Code linkt; zo ontdekt de gebruiker The Code via wat hij al doet. **Optioneel:** niet elke tip hoeft bij een principe te horen; zonder koppeling toont de tip geen cijfer, en dat is prima. Alle zeven blijven te lezen via een vaste, rustige plek op Progress. Tabbalk: Home · Dates · Her · Progress · Settings (ontwerp-canvas bijgewerkt). Datamodel: `tips.code_principle` (1–7 of leeg). Tot release 2 blijft het bestaande linkje onderaan Settings/Progress staan.
 
 **Bewust uitgesteld tot de relaunch:** lekwachtwoord-bescherming (alleen op Pro) en strengere wachtwoordeisen, omdat bestaande gebruikers anders mogelijk hun wachtwoord moeten wijzigen. De Advisor blijft dit tot die tijd melden.
