@@ -47,6 +47,7 @@ create table public.assessments (
 );
 alter table public.assessments add constraint assessments_pkey PRIMARY KEY (id);
 alter table public.assessments add constraint assessments_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+CREATE INDEX assessments_user_id_created_at_idx ON public.assessments USING btree (user_id, created_at DESC);
 alter table public.assessments enable row level security;
 
 create table public.events (
@@ -68,6 +69,8 @@ create table public.events (
 alter table public.events add constraint events_pkey PRIMARY KEY (id);
 alter table public.events add constraint events_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES partners(id) ON DELETE CASCADE;
 alter table public.events add constraint events_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+CREATE INDEX events_partner_id_idx ON public.events USING btree (partner_id);
+CREATE INDEX events_user_id_idx ON public.events USING btree (user_id);
 alter table public.events enable row level security;
 
 create table public.health_scores (
@@ -78,6 +81,7 @@ create table public.health_scores (
 );
 alter table public.health_scores add constraint health_scores_pkey PRIMARY KEY (id);
 alter table public.health_scores add constraint health_scores_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+CREATE INDEX health_scores_user_id_recorded_at_idx ON public.health_scores USING btree (user_id, recorded_at);
 alter table public.health_scores enable row level security;
 
 create table public.partners (
@@ -89,6 +93,7 @@ create table public.partners (
 );
 alter table public.partners add constraint partners_pkey PRIMARY KEY (id);
 alter table public.partners add constraint partners_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+CREATE INDEX partners_user_id_idx ON public.partners USING btree (user_id);
 alter table public.partners enable row level security;
 
 create table public.refunds (
@@ -107,6 +112,8 @@ alter table public.refunds add constraint refunds_stripe_refund_id_key UNIQUE (s
 alter table public.refunds add constraint refunds_pkey PRIMARY KEY (id);
 alter table public.refunds add constraint refunds_subscription_id_fkey FOREIGN KEY (subscription_id) REFERENCES subscriptions(id);
 alter table public.refunds add constraint refunds_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+CREATE INDEX refunds_user_id_idx ON public.refunds USING btree (user_id);
+CREATE INDEX refunds_subscription_id_idx ON public.refunds USING btree (subscription_id);
 alter table public.refunds enable row level security;
 
 create table public.reminders (
@@ -124,6 +131,8 @@ create table public.reminders (
 alter table public.reminders add constraint reminders_pkey PRIMARY KEY (id);
 alter table public.reminders add constraint reminders_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 alter table public.reminders add constraint reminders_partner_reaction_check CHECK ((partner_reaction = ANY (ARRAY[1, 2, 3])));
+CREATE INDEX reminders_user_id_date_idx ON public.reminders USING btree (user_id, date);
+CREATE INDEX reminders_open_date_idx ON public.reminders USING btree (date) WHERE (done = false);
 alter table public.reminders enable row level security;
 
 create table public.seen_tips (
@@ -137,6 +146,7 @@ alter table public.seen_tips add constraint seen_tips_user_id_tip_id_key UNIQUE 
 alter table public.seen_tips add constraint seen_tips_pkey PRIMARY KEY (id);
 alter table public.seen_tips add constraint seen_tips_tip_id_fkey FOREIGN KEY (tip_id) REFERENCES tips(id) ON DELETE CASCADE;
 alter table public.seen_tips add constraint seen_tips_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+CREATE INDEX seen_tips_tip_id_idx ON public.seen_tips USING btree (tip_id);
 alter table public.seen_tips enable row level security;
 
 create table public.streaks (
@@ -171,6 +181,7 @@ alter table public.subscriptions add constraint subscriptions_stripe_customer_id
 alter table public.subscriptions add constraint subscriptions_stripe_subscription_id_key UNIQUE (stripe_subscription_id);
 alter table public.subscriptions add constraint subscriptions_pkey PRIMARY KEY (id);
 alter table public.subscriptions add constraint subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+CREATE INDEX subscriptions_user_id_idx ON public.subscriptions USING btree (user_id);
 alter table public.subscriptions enable row level security;
 
 create table public.tip_ratings (
@@ -184,6 +195,7 @@ alter table public.tip_ratings add constraint tip_ratings_user_id_tip_id_key UNI
 alter table public.tip_ratings add constraint tip_ratings_pkey PRIMARY KEY (id);
 alter table public.tip_ratings add constraint tip_ratings_tip_id_fkey FOREIGN KEY (tip_id) REFERENCES tips(id) ON DELETE CASCADE;
 alter table public.tip_ratings add constraint tip_ratings_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+CREATE INDEX tip_ratings_tip_id_idx ON public.tip_ratings USING btree (tip_id);
 alter table public.tip_ratings enable row level security;
 
 create table public.tips (
