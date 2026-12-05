@@ -39,7 +39,7 @@ Alleen in de database, niet in de code: `affiliates` (leeg) en `refunds`.
 
 Alle gebruikerstabellen hangen met `ON DELETE CASCADE` aan `auth.users` (direct of via `public.users`): het inlogaccount verwijderen ruimt alles op.
 
-Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function` (de laatste twee: onduidelijk waarvoor). Nagekeken: `bright-worker`, `send-reminders`, `send-stats`, `send-onboarding`; nog niet: `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`. `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
+Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function` (de laatste twee: onduidelijk waarvoor). Nagekeken: `bright-worker`, `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`; nog niet: `send-welcome`, `hyper-worker`, `rapid-function`. `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
 
 Herstelstap bij een kapotte Edge Function: Supabase dashboard → Edge Functions → naam → Editor → code opnieuw plakken → Deploy. De editor toont soms een lege template — nooit die leeg opslaan.
 
@@ -75,7 +75,8 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - **Andere pg_cron-jobs** (zie `supabase/schema/public.sql`): job 10 `apply-retention-policy` om 03:00 UTC (bewaartermijn, zie hieronder).
 - **Open: `service_role`-sleutel roteren.** Hij stond tot 2026-12-05 in platte tekst in `cron.job`. Let op: de huidige sleutels zijn de oude JWT-sleutels; die vervangen maakt ook de anon key in `src/supabase.js` ongeldig en logt alle gebruikers uit. Aanpak: overstappen op de nieuwe Supabase API-sleutels (publishable + secret), de app en Edge Functions omzetten, daarna de oude JWT-sleutels uitschakelen. Plannen, niet overhaast doen.
 - Let op: `supabase secrets set/unset` verhoogt het versienummer van álle functies, ook als hun code niet verandert. De MCP-koppeling mag geen Vault gebruiken; `npx supabase db query --remote=bcsyjkbhimsvbzufczyu` (als `postgres`) wel.
-- Overige functies (`get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
+- **Opgelost — `get-tips`** (2026-12-05): nam de `userId` uit de body en werkte met de service role; met de anon key kon iedereen de tipgegevens van een ander opvragen (zwakste categorie, streak-niveau) en diens `seen_tips` wissen. Nu komt de gebruiker uit het inlogtoken via de gedeelde controle `supabase/functions/_shared/user-auth.ts` (`getSessionUser`), en gaat `submitted_by` niet meer mee. Getest: zonder sleutel en met anon key 401. Nog niet getest met een echte inlogsessie (app openen en kijken of de tip verschijnt). Nieuwe app-functies: altijd `getSessionUser`, nooit een id uit de body.
+- Overige functies (`send-welcome`, `hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
 
 **Opgelost op 2026-12-05** (details in de git-geschiedenis en `supabase/schema/changes/`):
 - Check-in-mails gingen bij 8 van de 10 gebruikers nooit uit (`'monday'` vs `'mon'`). `send-reminders` vergelijkt nu op drie letters; data en standaardwaarde zijn `'mon'`; `App.jsx` gebruikt `"mon"` (live met `nieuwe-stijl`).
@@ -92,12 +93,13 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - **Geen meldingsmail per uitnodiging** naar hello@ (verdubbelt volume bij misbruik); aantallen in `send-stats` opnemen.
 - **Landingspagina:** `verify_jwt = false` met eigen controle (Turnstile-token), CORS alleen voor `goddessalert.com`.
 - **Juridisch toetsen (founder):** spamregels Telecommunicatiewet art. 11.7 / ACM-beleid over tell-a-friend, omdat het bedrijf de mail verstuurt aan iemand zonder toestemming.
-- Tot die tijd: overweeg het formulier op de landingspagina te verbergen; het geeft nu altijd "Something went wrong".
+- **Privacytekst op de landingspagina aanpassen:** die belooft nu *"We don't store this address… forget it immediately"*; de nieuwe versie bewaart een hash (rate limit, afmeldlijst). De tekst moet kloppen met wat er echt gebeurt.
+- Tot die tijd is het formulier op de landingspagina verborgen met `hidden` op de sectie `<!-- ANONIEME INVITE -->` in `GoddessAlert-landing/index.html` (voorbereid 2026-12-05; door de founder via GitHub door te voeren).
 
 **Openstaand, op volgorde:**
-1. **Overige Edge Functions nakijken:** `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`.
+1. **Overige Edge Functions nakijken:** `send-welcome`, `hyper-worker`, `rapid-function`. (`bright-worker` kan bij een volgende wijziging ook `getSessionUser` gaan gebruiken.)
 2. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
-3. **Tips zijn zonder login leesbaar**, inclusief `submitted_by` (gebruikers-id). Beperken tot ingelogde gebruikers, zonder die kolom.
+3. **Tips zijn zonder login leesbaar** via de tabel zelf (RLS), inclusief `submitted_by` (gebruikers-id). `get-tips` stuurt die kolom niet meer mee, maar de tabel moet nog beperkt worden tot ingelogde gebruikers, zonder die kolom.
 4. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
 5. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
 6. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.

@@ -1,8 +1,18 @@
+// get-tips — tips voor de ingelogde gebruiker (aangeroepen vanuit App.jsx).
+// 2026-12-05: gebruiker komt uit het inlogtoken in plaats van uit de body (eerder kon
+// iedereen met de anon key de gegevens van een ander opvragen en diens seen_tips
+// wissen); submitted_by gaat niet meer mee naar de client. Logica verder ongewijzigd.
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getSessionUser } from "../_shared/user-auth.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+// Alle tipkolommen behalve submitted_by (gebruikers-id van de inzender; niet naar de client).
+const TIP_COLUMNS =
+  "id, content, category, source, status, thumbs_up, thumbs_down, score, language, created_at, category_tag, difficulty, context_tag, tip_type";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,17 +27,12 @@ serve(async (req) => {
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
-  let userId: string | null = null;
-  try {
-    const body = await req.json();
-    userId = body?.userId || null;
-  } catch {
-    userId = null;
+  // Gebruiker alleen uit het inlogtoken; een userId in de body wordt genegeerd.
+  const user = await getSessionUser(req, supabase);
+  if (!user) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
   }
-
-  if (!userId) {
-    return new Response(JSON.stringify({ error: "userId required" }), { status: 400, headers: corsHeaders });
-  }
+  const userId = user.id;
 
   // ── 0. CHECK DAGELIJKSE TIP ─────────────────────────────────
   const today = new Date().toISOString().split("T")[0];
@@ -41,14 +46,14 @@ serve(async (req) => {
   if (userPref?.daily_tip_id && userPref?.daily_tip_date === today) {
     const { data: dailyTip } = await supabase
       .from("tips")
-      .select("*")
+      .select(TIP_COLUMNS)
       .eq("id", userPref.daily_tip_id)
       .maybeSingle();
 
     if (dailyTip) {
       const { data: otherTips } = await supabase
         .from("tips")
-        .select("*")
+        .select(TIP_COLUMNS)
         .eq("status", "active")
         .neq("id", dailyTip.id)
         .limit(20);
@@ -106,7 +111,7 @@ serve(async (req) => {
   // ── 4. ALLE ACTIEVE TIPS OPHALEN ────────────────────────────
   const { data: allTips } = await supabase
     .from("tips")
-    .select("*")
+    .select(TIP_COLUMNS)
     .eq("status", "active");
 
   if (!allTips || allTips.length === 0) {
@@ -160,7 +165,7 @@ serve(async (req) => {
     if (sortedTips.length < 3) {
       const { data: fallbackTips } = await supabase
         .from("tips")
-        .select("*")
+        .select(TIP_COLUMNS)
         .eq("status", "active");
 
       sortedTips = (fallbackTips || [])
