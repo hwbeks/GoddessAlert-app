@@ -1,3 +1,11 @@
+// ⚠️ NIET LIVE — op 2026-12-05 uit Supabase verwijderd. Niet in deze vorm opnieuw deployen.
+//
+// Deze versie was misbruikbaar (onbeperkt mails naar willekeurige adressen met de publieke
+// anon key; de rate limit in het geheugen werkte niet) en werkte tegelijk niet voor de
+// landingspagina (die stuurt geen sleutel mee → 401). De functie moet terugkomen, maar
+// opnieuw opgezet volgens de eisen in CLAUDE.md → "send-invite: eisen voor de nieuwe versie".
+// Deze code blijft staan als referentie (teksten, gender-varianten).
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;

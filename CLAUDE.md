@@ -39,7 +39,7 @@ Alleen in de database, niet in de code: `affiliates` (leeg) en `refunds`.
 
 Alle gebruikerstabellen hangen met `ON DELETE CASCADE` aan `auth.users` (direct of via `public.users`): het inlogaccount verwijderen ruimt alles op.
 
-Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `get-tips`, `send-welcome`, `send-invite`, `send-stats`, `send-onboarding`, `hyper-worker`, `rapid-function` (de laatste twee: onduidelijk waarvoor). Alleen `bright-worker` en `send-reminders` zijn inhoudelijk nagekeken; de overige 7 nog niet.
+Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function` (de laatste twee: onduidelijk waarvoor). Nagekeken: `bright-worker`, `send-reminders`, `send-stats`, `send-onboarding`; nog niet: `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`. `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
 
 Herstelstap bij een kapotte Edge Function: Supabase dashboard → Edge Functions → naam → Editor → code opnieuw plakken → Deploy. De editor toont soms een lege template — nooit die leeg opslaan.
 
@@ -75,16 +75,28 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - **Andere pg_cron-jobs** (zie `supabase/schema/public.sql`): job 10 `apply-retention-policy` om 03:00 UTC (bewaartermijn, zie hieronder).
 - **Open: `service_role`-sleutel roteren.** Hij stond tot 2026-12-05 in platte tekst in `cron.job`. Let op: de huidige sleutels zijn de oude JWT-sleutels; die vervangen maakt ook de anon key in `src/supabase.js` ongeldig en logt alle gebruikers uit. Aanpak: overstappen op de nieuwe Supabase API-sleutels (publishable + secret), de app en Edge Functions omzetten, daarna de oude JWT-sleutels uitschakelen. Plannen, niet overhaast doen.
 - Let op: `supabase secrets set/unset` verhoogt het versienummer van álle functies, ook als hun code niet verandert. De MCP-koppeling mag geen Vault gebruiken; `npx supabase db query --remote=bcsyjkbhimsvbzufczyu` (als `postgres`) wel.
-- Overige functies (`get-tips`, `send-welcome`, `send-invite`, `hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
+- Overige functies (`get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
 
 **Opgelost op 2026-12-05** (details in de git-geschiedenis en `supabase/schema/changes/`):
 - Check-in-mails gingen bij 8 van de 10 gebruikers nooit uit (`'monday'` vs `'mon'`). `send-reminders` vergelijkt nu op drie letters; data en standaardwaarde zijn `'mon'`; `App.jsx` gebruikt `"mon"` (live met `nieuwe-stijl`).
 - Bewaartermijn: één functie `apply_retention_policy()` + job 10 (03:00 UTC) verwijdert gebruiksgegevens ouder dan 2 jaar; vervangt drie kapotte/nutteloze opruimfuncties. Niet via de API aan te roepen.
 - Dataminimalisatie: 16 ongebruikte, lege kolommen verwijderd uit `users` (o.a. `age`, `cultural_background`, dubbele instellingen, zelf te wijzigen `subscription_status`/`trial_ends_at`) en `partners` (o.a. `cultural_background`, `hobbies`, `preferences`). `users` bevat nu alleen `id`, `email`, `created_at` + de `partner_app_*`-voorbereiding; `partners` alleen `name` en `birthday`. Instellingen staan alleen in `user_preferences`. Nieuwe persoonsgegevens alleen toevoegen als een functie ze nu echt gebruikt.
+- `send-invite` tijdelijk live verwijderd (code blijft in `supabase/functions/send-invite/`, gemarkeerd als niet live). Het uitnodigingsformulier op de landingspagina werkte toch al niet (401: de pagina stuurt geen sleutel mee), maar de functie was wél te misbruiken met de publieke anon key. **Moet terugkomen**, zie hieronder.
+
+**send-invite: eisen voor de nieuwe versie** (besluit founder 2026-12-05: de functie komt terug zodra de upgrade klaar is, en moet dan goed werken):
+- **Doel:** iemand anoniem op het bestaan van GoddessAlert kunnen wijzen. De identiteit van de afzender wordt nooit opgeslagen of getoond.
+- **Geen misbruik:** botbescherming die server-side wordt gecontroleerd (bijv. Cloudflare Turnstile, privacyvriendelijk); rate limit in de database in plaats van in het geheugen: per afzender (gehasht IP, per uur) én **per ontvanger** (bijv. max. 1 uitnodiging per adres per 30 dagen). Dat laatste voorkomt ook dat iemand een ander bestookt.
+- **Afmelden:** elke uitnodiging bevat een link "stuur mij dit nooit meer"; dat adres komt (gehasht) op een blokkeerlijst die altijd wordt gecontroleerd.
+- **Dataminimalisatie:** e-mailadressen alleen als gezouten hash opslaan, alleen voor rate limit en blokkeerlijst; rate-limitgegevens na 30 dagen weg (via `apply_retention_policy()`).
+- **Vaste inhoud**, geen vrije tekst van de afzender (zo houden). Template in de nieuwe navy-stijl.
+- **Geen meldingsmail per uitnodiging** naar hello@ (verdubbelt volume bij misbruik); aantallen in `send-stats` opnemen.
+- **Landingspagina:** `verify_jwt = false` met eigen controle (Turnstile-token), CORS alleen voor `goddessalert.com`.
+- **Juridisch toetsen (founder):** spamregels Telecommunicatiewet art. 11.7 / ACM-beleid over tell-a-friend, omdat het bedrijf de mail verstuurt aan iemand zonder toestemming.
+- Tot die tijd: overweeg het formulier op de landingspagina te verbergen; het geeft nu altijd "Something went wrong".
 
 **Openstaand, op volgorde:**
-1. **`send-invite` nakijken:** de landingspagina roept deze functie aan vanaf een openbaar formulier; risico op een open mailroute zoals eerder in `bright-worker`.
-2. **Overige Edge Functions nakijken:** `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`.
+1. **Overige Edge Functions nakijken:** `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`.
+2. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
 3. **Tips zijn zonder login leesbaar**, inclusief `submitted_by` (gebruikers-id). Beperken tot ingelogde gebruikers, zonder die kolom.
 4. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
 5. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
