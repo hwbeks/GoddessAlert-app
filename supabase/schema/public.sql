@@ -258,65 +258,59 @@ alter table public.users enable row level security;
 -- ======================================================================
 
 create policy "Users manage own assessments" on public.assessments as permissive for all to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Users can only see own events" on public.events as permissive for all to public
-  using ((auth.uid() = user_id))
-  with check ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id))
+  with check ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Users can only see own scores" on public.health_scores as permissive for all to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Users can only see own partners" on public.partners as permissive for all to public
-  using ((auth.uid() = user_id));
-
-create policy "Service role can write refunds" on public.refunds as permissive for all to public
-  using ((auth.role() = 'service_role'::text));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can read own refunds" on public.refunds as permissive for select to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Users can only see own reminders" on public.reminders as permissive for all to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can insert own seen tips" on public.seen_tips as permissive for insert to public
-  with check ((auth.uid() = user_id));
+  with check ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can read own seen tips" on public.seen_tips as permissive for select to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can insert own streak" on public.streaks as permissive for insert to public
-  with check ((auth.uid() = user_id));
+  with check ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can read own streak" on public.streaks as permissive for select to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can update own streak" on public.streaks as permissive for update to public
-  using ((auth.uid() = user_id));
-
-create policy "Service role can write subscriptions" on public.subscriptions as permissive for all to public
-  using ((auth.role() = 'service_role'::text));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can read own subscription" on public.subscriptions as permissive for select to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Users can only see own ratings" on public.tip_ratings as permissive for all to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Signed-in users can read active tips" on public.tips as permissive for select to authenticated
   using ((status = 'active'::text));
 
 create policy "User can insert own preferences" on public.user_preferences as permissive for insert to public
-  with check ((auth.uid() = user_id));
+  with check ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can read own preferences" on public.user_preferences as permissive for select to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "User can update own preferences" on public.user_preferences as permissive for update to public
-  using ((auth.uid() = user_id));
+  using ((( SELECT auth.uid() AS uid) = user_id));
 
 create policy "Users can only see own data" on public.users as permissive for all to public
-  using ((auth.uid() = id));
+  using ((( SELECT auth.uid() AS uid) = id));
 
 -- ======================================================================
 -- Functies (public)
