@@ -84,6 +84,7 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - Check-in-mails gingen bij 8 van de 10 gebruikers nooit uit (`'monday'` vs `'mon'`). `send-reminders` vergelijkt nu op drie letters; data en standaardwaarde zijn `'mon'`; `App.jsx` gebruikt `"mon"` (live met `nieuwe-stijl`).
 - Bewaartermijn: één functie `apply_retention_policy()` + job 10 (03:00 UTC) verwijdert gebruiksgegevens ouder dan 2 jaar; vervangt drie kapotte/nutteloze opruimfuncties. Niet via de API aan te roepen.
 - Dataminimalisatie: 16 ongebruikte, lege kolommen verwijderd uit `users` (o.a. `age`, `cultural_background`, dubbele instellingen, zelf te wijzigen `subscription_status`/`trial_ends_at`) en `partners` (o.a. `cultural_background`, `hobbies`, `preferences`). `users` bevat nu alleen `id`, `email`, `created_at` + de `partner_app_*`-voorbereiding; `partners` alleen `name` en `birthday`. Instellingen staan alleen in `user_preferences`. Nieuwe persoonsgegevens alleen toevoegen als een functie ze nu echt gebruikt.
+- Tips alleen nog leesbaar voor ingelogde gebruikers (policy `to authenticated`); de lege kolom `submitted_by` is weg. De duimpjes-tellers (`thumbs_up/down`) worden door de app bijgewerkt maar door RLS stil geblokkeerd (bewust: anders kan iedereen ze op elke waarde zetten); de echte beoordelingen staan in `tip_ratings`. Bij het herontwerp: de tellerregels uit `App.jsx` halen of tellen via `tip_ratings`.
 - `send-invite` tijdelijk live verwijderd (code blijft in `supabase/functions/send-invite/`, gemarkeerd als niet live). Het uitnodigingsformulier op de landingspagina werkte toch al niet (401: de pagina stuurt geen sleutel mee), maar de functie was wél te misbruiken met de publieke anon key. **Moet terugkomen**, zie hieronder.
 
 **send-invite: eisen voor de nieuwe versie** (besluit founder 2026-12-05: de functie komt terug zodra de upgrade klaar is, en moet dan goed werken):
@@ -100,11 +101,10 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 
 **Openstaand, op volgorde:**
 1. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
-2. **Tips zijn zonder login leesbaar** via de tabel zelf (RLS), inclusief `submitted_by` (gebruikers-id). `get-tips` stuurt die kolom niet meer mee, maar de tabel moet nog beperkt worden tot ingelogde gebruikers, zonder die kolom.
-3. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
-4. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
-5. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
-6. **`service_role`-sleutel roteren** (zie hierboven).
+2. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
+3. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
+4. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
+5. **`service_role`-sleutel roteren** (zie hierboven).
 
 **Bewust uitgesteld tot de relaunch:** lekwachtwoord-bescherming (alleen op Pro) en strengere wachtwoordeisen, omdat bestaande gebruikers anders mogelijk hun wachtwoord moeten wijzigen. De Advisor blijft dit tot die tijd melden.
 

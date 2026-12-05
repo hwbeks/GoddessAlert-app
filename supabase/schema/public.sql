@@ -191,7 +191,6 @@ create table public.tips (
   content text not null,
   category text default 'partner'::text,
   source text default 'editorial'::text,
-  submitted_by uuid,
   status text default 'active'::text,
   thumbs_up integer default 0,
   thumbs_down integer default 0,
@@ -204,7 +203,6 @@ create table public.tips (
   tip_type text default 'daily'::text
 );
 alter table public.tips add constraint tips_pkey PRIMARY KEY (id);
-alter table public.tips add constraint tips_submitted_by_fkey FOREIGN KEY (submitted_by) REFERENCES users(id) ON DELETE SET NULL;
 alter table public.tips add constraint tips_tip_type_check CHECK ((tip_type = ANY (ARRAY['moment'::text, 'daily'::text, 'weekly'::text])));
 alter table public.tips enable row level security;
 
@@ -293,7 +291,7 @@ create policy "User can read own subscription" on public.subscriptions as permis
 create policy "Users can only see own ratings" on public.tip_ratings as permissive for all to public
   using ((auth.uid() = user_id));
 
-create policy "Everyone can read active tips" on public.tips as permissive for select to public
+create policy "Signed-in users can read active tips" on public.tips as permissive for select to authenticated
   using ((status = 'active'::text));
 
 create policy "User can insert own preferences" on public.user_preferences as permissive for insert to public
