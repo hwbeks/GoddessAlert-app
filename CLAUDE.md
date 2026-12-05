@@ -39,7 +39,7 @@ Alleen in de database, niet in de code: `affiliates` (leeg) en `refunds`.
 
 Alle gebruikerstabellen hangen met `ON DELETE CASCADE` aan `auth.users` (direct of via `public.users`): het inlogaccount verwijderen ruimt alles op.
 
-Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function` (de laatste twee: onduidelijk waarvoor). Nagekeken: `bright-worker`, `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`; nog niet: `send-welcome`, `hyper-worker`, `rapid-function`. `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
+Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function` (de laatste twee: onduidelijk waarvoor). Nagekeken: `bright-worker`, `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`; nog niet: `hyper-worker`, `rapid-function`. `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
 
 Herstelstap bij een kapotte Edge Function: Supabase dashboard → Edge Functions → naam → Editor → code opnieuw plakken → Deploy. De editor toont soms een lege template — nooit die leeg opslaan.
 
@@ -76,7 +76,8 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - **Open: `service_role`-sleutel roteren.** Hij stond tot 2026-12-05 in platte tekst in `cron.job`. Let op: de huidige sleutels zijn de oude JWT-sleutels; die vervangen maakt ook de anon key in `src/supabase.js` ongeldig en logt alle gebruikers uit. Aanpak: overstappen op de nieuwe Supabase API-sleutels (publishable + secret), de app en Edge Functions omzetten, daarna de oude JWT-sleutels uitschakelen. Plannen, niet overhaast doen.
 - Let op: `supabase secrets set/unset` verhoogt het versienummer van álle functies, ook als hun code niet verandert. De MCP-koppeling mag geen Vault gebruiken; `npx supabase db query --remote=bcsyjkbhimsvbzufczyu` (als `postgres`) wel.
 - **Opgelost — `get-tips`** (2026-12-05): nam de `userId` uit de body en werkte met de service role; met de anon key kon iedereen de tipgegevens van een ander opvragen (zwakste categorie, streak-niveau) en diens `seen_tips` wissen. Nu komt de gebruiker uit het inlogtoken via de gedeelde controle `supabase/functions/_shared/user-auth.ts` (`getSessionUser`), en gaat `submitted_by` niet meer mee. Getest: zonder sleutel en met anon key 401. Nog niet getest met een echte inlogsessie (app openen en kijken of de tip verschijnt). Nieuwe app-functies: altijd `getSessionUser`, nooit een id uit de body.
-- Overige functies (`send-welcome`, `hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
+- **Opgelost — `send-welcome`** (2026-12-05): stuurde de welkomstmail naar elk adres uit de body; met de anon key een open mailroute vanaf hello@. Nu alleen naar het adres van de ingelogde gebruiker (`getSessionUser`). Getest: zonder sleutel en met anon key 401; nog niet met een echte nieuwe aanmelding.
+- Overige functies (`hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
 
 **Opgelost op 2026-12-05** (details in de git-geschiedenis en `supabase/schema/changes/`):
 - Check-in-mails gingen bij 8 van de 10 gebruikers nooit uit (`'monday'` vs `'mon'`). `send-reminders` vergelijkt nu op drie letters; data en standaardwaarde zijn `'mon'`; `App.jsx` gebruikt `"mon"` (live met `nieuwe-stijl`).
@@ -97,7 +98,7 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - Tot die tijd is het formulier op de landingspagina verborgen met `hidden` op de sectie `<!-- ANONIEME INVITE -->` in `GoddessAlert-landing/index.html` (voorbereid 2026-12-05; door de founder via GitHub door te voeren).
 
 **Openstaand, op volgorde:**
-1. **Overige Edge Functions nakijken:** `send-welcome`, `hyper-worker`, `rapid-function`. (`bright-worker` kan bij een volgende wijziging ook `getSessionUser` gaan gebruiken.)
+1. **Overige Edge Functions nakijken:** `hyper-worker`, `rapid-function`. (`bright-worker` kan bij een volgende wijziging ook `getSessionUser` gaan gebruiken.)
 2. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
 3. **Tips zijn zonder login leesbaar** via de tabel zelf (RLS), inclusief `submitted_by` (gebruikers-id). `get-tips` stuurt die kolom niet meer mee, maar de tabel moet nog beperkt worden tot ingelogde gebruikers, zonder die kolom.
 4. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.

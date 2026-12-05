@@ -1,6 +1,15 @@
+// send-welcome — welkomstmail na de onboarding (aangeroepen vanuit App.jsx).
+// 2026-12-05: het adres komt uit de inlogsessie in plaats van uit de body. Eerder kon
+// iedereen met de publieke anon key deze mail naar elk willekeurig adres laten sturen
+// (vanaf hello@goddessalert.com). Inhoud verder ongewijzigd.
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getSessionUser } from "../_shared/user-auth.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,16 +22,11 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  let email: string | null = null;
-  try {
-    const body = await req.json();
-    email = body?.email || null;
-  } catch {
-    email = null;
-  }
-
+  // Alleen naar het eigen, geverifieerde adres van de ingelogde gebruiker; de body wordt genegeerd.
+  const user = await getSessionUser(req, createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY));
+  const email = user?.email;
   if (!email) {
-    return new Response(JSON.stringify({ error: "email required" }), { status: 400, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
   }
 
   try {
@@ -76,6 +80,6 @@ serve(async (req) => {
 
   } catch (err) {
     console.error("send-welcome error:", err);
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: "Failed to send" }), { status: 500, headers: corsHeaders });
   }
 });
