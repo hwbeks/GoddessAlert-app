@@ -120,6 +120,41 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 
 Een oudere sessie noemde App.jsx als ~2400 regels en drong aan op component-splitting vóór v1.5. Huidige werkelijke lengte: 982 regels. Niet blind vertrouwen op regel-aantallen/urgentie-claims uit oude sessies zonder ze tegen de actuele repo te checken.
 
-## App Store / Capacitor (nog niet gestart)
+## Roadmap naar iOS en Android (vastgesteld 2026-12-05)
 
-Plan: inpakken met Capacitor (geen rewrite), push notifications i.p.v. e-mail-tips, RevenueCat/StoreKit voor abonnementen op iOS i.p.v. Stripe (Apple-verplichting voor in-app digitale abonnementen). Zie `../CLAUDE.md` voor de redenering.
+Leidend voor de volgorde van het werk. Redenering achter Capacitor/IAP: `../CLAUDE.md`. Uitgangspunt: alle beveiliging zit aan de serverkant, omdat een app in de store niet snel te repareren is (review, gebruikers die niet bijwerken) en de anon key uit de app te halen is.
+
+**Fase 0 — backend op orde.** ✅ Klaar 2026-12-05 (zie Security): functies beveiligd, `anon` zonder rechten, dataminimalisatie, migraties.
+
+**Fase 1 — nieuwe stijl afronden en live (web).** Volgende stap.
+- Ontwerp afmaken op `nieuwe-stijl`; mee te nemen: zie "Mee te nemen in het herontwerp" hierboven.
+- Vóór samenvoegen: `nieuwe-stijl` bovenop `main` zetten (bevat de supabase-commits nog onder andere hashes).
+- Tegelijk de sleutelwissel: overstappen op de nieuwe Supabase API-sleutels (publishable + secret) en de oude JWT-sleutels uitschakelen (zie "`service_role`-sleutel roteren"). Gebruikers worden zo maar één keer uitgelogd.
+
+**Fase 2 — fundament voor de relaunch.**
+- Supabase Pro (geen auto-pauze, dagelijkse back-ups) en daarna lekwachtwoord-bescherming aan.
+- `send-reminders` efficiënter (zie Openstaand).
+- AVG-documentatie (founder): privacyverklaring, verwerkingsregister, verwerkersovereenkomsten (Supabase, Resend, Vercel, Stripe, RevenueCat). Claude levert de technische kant (welke gegevens waar, bewaartermijnen).
+
+**Fase 3 — inpakken met Capacitor.**
+- iOS- en Android-project rond dezelfde React-code, geen herschrijving.
+- Inloggen: magic link opent de browser, niet de app. Advies: 6-cijferige e-mailcode in de app (Supabase OTP), eenvoudiger en discreter dan app-links.
+- Account verwijderen in de app is verplicht bij Apple: `bright-worker` `delete-account` eerst echt testen.
+
+**Fase 4 — pushmeldingen.**
+- Tabel voor apparaat-tokens (RLS, eigen rijen; verwijderen bij uitloggen/account weg); `send-reminders` stuurt push, mail blijft optioneel.
+- Discretie: meldingen verschijnen op het vergrendelscherm. Standaard neutrale tekst zonder inhoud ("You have a reminder"); inhoud pas in de app. Volgt uit de premisse "his app only".
+- Toestemming vragen op een logisch moment (bijv. na de eerste reminder), niet bij de eerste start.
+
+**Fase 5 — abonnementen via RevenueCat.**
+- Producten in App Store Connect en Google Play; 7 dagen proef als introductieaanbod van de store.
+- RevenueCat-webhook → nieuwe Edge Function (eigen controle, zie de regel voor functies) → `subscriptions`. Lost ook op dat de app nu zelf (tevergeefs) een `subscriptions`-rij probeert te maken.
+- Stripe blijft voorlopig voor het web; later uitfaseren.
+
+**Fase 6 — indienen bij de stores.**
+- Ontwikkelaarsaccounts: Apple €99/jaar, Google $25 eenmalig.
+- **Besluit founder, nu al nemen (langste doorlooptijd):** persoonlijk account (eigen naam zichtbaar als verkoper) of bedrijfsaccount (rechtspersoon + D-U-N-S-nummer, enkele weken). Hangt samen met de Stichting/ANBI-plannen.
+- Privacylabels (Apple) en Data safety (Google) invullen op basis van de huidige, geminimaliseerde gegevens.
+- Bètatest via TestFlight / interne test met de bestaande gebruikers, daarna review.
+
+Los van de fases: `send-invite` komt terug bij de upgrade (eisen: zie Security).
