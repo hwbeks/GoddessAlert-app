@@ -2,6 +2,13 @@ import { useState, useRef, useEffect } from "react";
 import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import UpsellPrompt from "./UpsellPrompt";
+import Icon from "./Icon";
+
+const REACTIONS = [
+  { label: "Missed the mark", value: 1 },
+  { label: "She noticed", value: 2 },
+  { label: "She loved it", value: 3 },
+];
 
 export default function RemindersTab({
   reminders,
@@ -83,7 +90,7 @@ export default function RemindersTab({
         <div style={css.sectionTitle}>My Reminders</div>
         <button
           onClick={handleAddClick}
-          style={{ background: T.accent, color: "#0d0d0d", border: "none", borderRadius: 20, padding: "5px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: "Georgia, serif" }}
+          style={{ background: T.accent, color: T.onAccent, border: "none", borderRadius: 20, padding: "5px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: T.font }}
         >
           + Add
         </button>
@@ -98,7 +105,7 @@ export default function RemindersTab({
 
       {openReminders.length === 0 && !showUpsell && (
         <div style={{ ...css.card, textAlign: "center", padding: "28px 18px" }}>
-          <div style={{ fontSize: 28, marginBottom: 8 }}>✅</div>
+          <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}><Icon name="check" size={28} color={T.green} /></div>
           <div style={{ fontSize: 14, color: T.muted }}>All clear — nothing pending</div>
         </div>
       )}
@@ -109,21 +116,22 @@ export default function RemindersTab({
             <button
               onClick={() => toggleReminder(r.id)}
               style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, border: `2px solid ${T.accent}`, background: "transparent", cursor: "pointer", marginTop: 2 }}
+              aria-label="Mark as done"
             />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 15, fontWeight: "bold", color: T.text }}>{r.title}</div>
               <div style={{ display: "flex", gap: 10, marginTop: 6, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 12, color: T.muted }}>📅 {new Date(r.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
-                <span style={{ fontSize: 12, color: T.muted }}>🕐 {r.time}</span>
-                {r.repeat !== "never" && <span style={{ fontSize: 11, color: T.accent, background: T.accentSoft, padding: "2px 8px", borderRadius: 10 }}>↻ {r.repeat}</span>}
+                <span style={{ fontSize: 12, color: T.muted, display: "flex", alignItems: "center", gap: 4 }}><Icon name="calendar" size={14} />{new Date(r.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                <span style={{ fontSize: 12, color: T.muted, display: "flex", alignItems: "center", gap: 4 }}><Icon name="clock" size={14} />{r.time}</span>
+                {r.repeat !== "never" && <span style={{ fontSize: 11, color: T.accent, background: T.accentSoft, padding: "2px 8px", borderRadius: 10, display: "flex", alignItems: "center", gap: 4 }}><Icon name="refresh" size={12} />{r.repeat}</span>}
               </div>
               {pendingReactionId === r.id && (
-                <div ref={reactionRef} style={{ marginTop: 12, padding: "12px 14px", background: "#ffffff08", borderRadius: 12 }}>
+                <div ref={reactionRef} style={{ marginTop: 12, padding: "12px 14px", background: T.accentSoft, borderRadius: 12 }}>
                   <div style={{ fontSize: 13, color: T.muted, marginBottom: 10 }}>How did she react?</div>
-                  <div style={{ display: "flex", gap: 16 }}>
-                    {[{ emoji: "😠", value: 1 }, { emoji: "😐", value: 2 }, { emoji: "😊", value: 3 }].map(({ emoji, value }) => (
-                      <button key={value} onClick={() => saveReaction(r.id, value)} style={{ fontSize: 26, background: "none", border: "none", cursor: "pointer", padding: "4px 8px", borderRadius: 8 }}>
-                        {emoji}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {REACTIONS.map(({ label, value }) => (
+                      <button key={value} onClick={() => saveReaction(r.id, value)} style={{ fontSize: 13, fontWeight: 500, fontFamily: T.font, background: T.card, color: T.text, border: `1px solid ${T.border}`, cursor: "pointer", padding: "8px 12px", borderRadius: 18 }}>
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -141,17 +149,18 @@ export default function RemindersTab({
             <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
               <button
                 onClick={() => toggleReminder(r.id)}
-                style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, border: `2px solid ${T.green}`, background: T.green + "33", cursor: "pointer", fontSize: 12, color: T.green, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 2 }}
-              >✓</button>
+                style={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, border: `2px solid ${T.green}`, background: T.green + "33", cursor: "pointer", color: T.green, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 2, padding: 0 }}
+                aria-label="Mark as not done"
+              ><Icon name="check" size={14} strokeWidth={2.5} /></button>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, color: T.muted, textDecoration: "line-through" }}>{r.title}</div>
                 {pendingReactionId === r.id && (
-                  <div ref={reactionRef} style={{ marginTop: 12, padding: "12px 14px", background: "#ffffff08", borderRadius: 12 }}>
+                  <div ref={reactionRef} style={{ marginTop: 12, padding: "12px 14px", background: T.accentSoft, borderRadius: 12 }}>
                     <div style={{ fontSize: 13, color: T.muted, marginBottom: 10 }}>How did she react?</div>
-                    <div style={{ display: "flex", gap: 16 }}>
-                      {[{ emoji: "😠", value: 1 }, { emoji: "😐", value: 2 }, { emoji: "😊", value: 3 }].map(({ emoji, value }) => (
-                        <button key={value} onClick={(e) => { e.stopPropagation(); saveReaction(r.id, value); }} style={{ fontSize: 26, background: "none", border: "none", cursor: "pointer", padding: "4px 8px", borderRadius: 8 }}>
-                          {emoji}
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {REACTIONS.map(({ label, value }) => (
+                        <button key={value} onClick={(e) => { e.stopPropagation(); saveReaction(r.id, value); }} style={{ fontSize: 13, fontWeight: 500, fontFamily: T.font, background: T.card, color: T.text, border: `1px solid ${T.border}`, cursor: "pointer", padding: "8px 12px", borderRadius: 18 }}>
+                          {label}
                         </button>
                       ))}
                     </div>
@@ -197,7 +206,7 @@ export default function RemindersTab({
                 <button
                   key={opt}
                   onClick={() => setNewReminder((r) => ({ ...r, repeat: opt }))}
-                  style={{ flex: 1, background: newReminder.repeat === opt ? T.accent : T.accentSoft, color: newReminder.repeat === opt ? "#0d0d0d" : T.text, border: `1px solid ${newReminder.repeat === opt ? T.accent : T.border}`, borderRadius: 10, padding: "9px 4px", fontSize: 11, fontWeight: "bold", cursor: "pointer", fontFamily: "Georgia, serif", textTransform: "capitalize" }}
+                  style={{ flex: 1, background: newReminder.repeat === opt ? T.accent : T.accentSoft, color: newReminder.repeat === opt ? T.onAccent : T.text, border: `1px solid ${newReminder.repeat === opt ? T.accent : T.border}`, borderRadius: 10, padding: "9px 4px", fontSize: 11, fontWeight: "bold", cursor: "pointer", fontFamily: T.font, textTransform: "capitalize" }}
                 >
                   {opt}
                 </button>

@@ -1,4 +1,5 @@
 import { T, css } from "../theme";
+import Icon from "./Icon";
 
 export default function UpsellPrompt({ message, onUpgrade }) {
   return (
@@ -10,8 +11,8 @@ export default function UpsellPrompt({ message, onUpgrade }) {
       marginBottom: 10,
       textAlign: "center"
     }}>
-      <div style={{ fontSize: 28, marginBottom: 12 }}>🔒</div>
-      <div style={{ fontSize: 14, color: T.text, fontStyle: "italic", marginBottom: 8 }}>
+      <div style={{ marginBottom: 12, display: "flex", justifyContent: "center" }}><Icon name="lock" size={28} color={T.accent} /></div>
+      <div style={{ fontSize: 14, color: T.text, marginBottom: 8 }}>
         {message}
       </div>
       <button

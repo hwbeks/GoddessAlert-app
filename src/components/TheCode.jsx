@@ -1,4 +1,5 @@
 import { T } from "../theme";
+import Icon from "./Icon";
 
 export default function TheCode({ showTheCode, setShowTheCode }) {
  const content = [
@@ -23,13 +24,13 @@ export default function TheCode({ showTheCode, setShowTheCode }) {
     <div style={{ padding: "32px 8px 16px", textAlign: "center" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
         <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase" }}>The Code</div>
-        <span onClick={() => setShowTheCode(false)} style={{ fontSize: 11, color: T.muted, cursor: "pointer", letterSpacing: 1 }}>✕ close</span>
+        <button onClick={() => setShowTheCode(false)} aria-label="Close" style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: T.muted, display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontFamily: T.font }}><Icon name="close" size={18} />Close</button>
       </div>
       {content.map(([num, title, body]) => (
         <div key={num} style={{ marginBottom: 24, textAlign: "left" }}>
-          <div style={{ fontSize: 10, color: T.muted, letterSpacing: 2 }}>{num}</div>
-          <div style={{ fontSize: 13, color: T.accent, fontStyle: "italic", marginBottom: 6 }}>{title}</div>
-          <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.6 }}>{body}</div>
+          <div style={{ fontFamily: T.serif, fontSize: 18, fontWeight: 600, color: T.blue, marginBottom: 2 }}>{num}</div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: T.accent, marginBottom: 6 }}>{title}</div>
+          <div style={{ fontSize: 14, color: T.muted, lineHeight: 1.6 }}>{body}</div>
         </div>
       ))}
     </div>

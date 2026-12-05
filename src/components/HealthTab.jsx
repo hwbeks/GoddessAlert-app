@@ -2,14 +2,15 @@ import { useState, useEffect } from "react";
 import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import TheCode from "./TheCode";
+import Icon from "./Icon";
 
 const CATEGORIES = [
-  { key: "attentiveness", label: "Attentiveness", emoji: "👁️" },
-  { key: "gestures",      label: "Gestures",      emoji: "🎁" },
-  { key: "presence",      label: "Presence",       emoji: "📵" },
-  { key: "awareness",     label: "Awareness",      emoji: "🗓️" },
-  { key: "priority",      label: "Priority",       emoji: "⭐" },
-  { key: "appreciation",  label: "Appreciation",   emoji: "🙏" },
+  { key: "attentiveness", label: "Attentiveness", icon: "eye" },
+  { key: "gestures",      label: "Gestures",      icon: "gift" },
+  { key: "presence",      label: "Presence",       icon: "phoneOff" },
+  { key: "awareness",     label: "Awareness",      icon: "calendar" },
+  { key: "priority",      label: "Priority",       icon: "star" },
+  { key: "appreciation",  label: "Appreciation",   icon: "heart" },
 ];
 
 function scoreColor(value) {
@@ -79,15 +80,20 @@ export default function HealthTab({
 
   return (
     <div style={{ padding: "8px 24px" }}>
-      <div style={css.sectionTitle}>Relationship Health</div>
-      <div style={css.card}>
+      <div style={css.sectionTitle}>Attention score</div>
+      <div style={isPremium ? css.cardNavy : css.card}>
         {isPremium ? (
-          <div style={{ textAlign: "center", padding: "20px 0" }}>
-            <div style={{ fontSize: 64, fontWeight: "bold", color: scoreColorProp }}>{healthScore}</div>
-            <div style={{ fontSize: 11, color: scoreColorProp, marginTop: 4, letterSpacing: 2, textTransform: "uppercase" }}>
-              {scoreZone || "Getting there"}
+          <div style={{ padding: "4px 0" }}>
+            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                <span style={{ fontSize: 56, fontWeight: 700, letterSpacing: -1.5, lineHeight: 1 }}>{healthScore}</span>
+                <span style={{ fontSize: 16, color: T.navySoft }}>/ 100</span>
+              </div>
+              <span style={{ fontSize: 13, fontWeight: 600, background: T.card, color: T.accent, padding: "4px 10px", borderRadius: 6 }}>
+                {scoreZone || "Getting there"}
+              </span>
             </div>
-            <div style={{ fontSize: 15, color: T.text, marginTop: 12, fontStyle: "italic" }}>
+            <div style={{ fontSize: 15, color: T.onAccent, marginTop: 14, lineHeight: 1.45 }}>
               {healthScore >= 85
                 ? `${name} feels the difference. Keep going.`
                 : healthScore >= 70
@@ -99,9 +105,9 @@ export default function HealthTab({
           </div>
         ) : (
           <div style={{ textAlign: "center", padding: "28px 20px" }}>
-            <div style={{ fontSize: 56, marginBottom: 12 }}>🔒</div>
-            <div style={{ fontSize: 15, color: T.text, fontStyle: "italic", marginBottom: 8 }}>
-              Your relationship score is waiting.
+            <div style={{ marginBottom: 12, display: "flex", justifyContent: "center" }}><Icon name="lock" size={44} color={T.accent} /></div>
+            <div style={{ fontSize: 15, color: T.text, marginBottom: 8 }}>
+              Your attention score is waiting.
             </div>
             <div style={{ fontSize: 13, color: T.muted, marginBottom: 20, lineHeight: 1.6 }}>
               Upgrade to Premium to track your score, see your progress, and understand where to improve.
@@ -116,10 +122,17 @@ export default function HealthTab({
         )}
       </div>
 
+      {isPremium && (
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "0 4px", margin: "4px 0 14px", fontSize: 13, lineHeight: 1.5, color: T.muted }}>
+          <Icon name="info" size={16} style={{ marginTop: 2 }} />
+          <span>Your score reflects how consistent your attention is. It says nothing about the worth of your relationship.</span>
+        </div>
+      )}
+
       <div style={{ ...css.card, marginBottom: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div style={{ fontSize: 13, color: T.text }}>🔥 Current streak</div>
+            <div style={{ fontSize: 13, color: T.text, display: "flex", alignItems: "center", gap: 6 }}><Icon name="flame" size={16} color={T.blue} />Current streak</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>Longest streak: {longestStreak} {longestStreak === 1 ? "day" : "days"}</div>
           </div>
           <div style={{ textAlign: "right" }}>
@@ -159,7 +172,7 @@ export default function HealthTab({
                   <div key={cat.key} style={{ marginBottom: 14 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                       <div style={{ fontSize: 13, color: T.text }}>
-                        {cat.emoji} {cat.label}
+                        <Icon name={cat.icon} size={16} color={T.blue} style={{ marginRight: 6, marginTop: -2 }} />{cat.label}
                       </div>
                       <div style={{ fontSize: 13, color, fontWeight: "bold" }}>
                         {value}/5
@@ -190,7 +203,7 @@ export default function HealthTab({
         <div style={{ marginTop: 24 }}>
           <div style={css.sectionTitle}>Your Attentiveness Profile</div>
           <div style={{ ...css.card, textAlign: "center" }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>🪞</div>
+            <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}><Icon name="mirror" size={28} color={T.accent} /></div>
             <div style={{ fontSize: 14, color: T.muted, lineHeight: 1.6 }}>
               Take the self assessment to see your personal attentiveness profile.
             </div>
@@ -204,15 +217,15 @@ export default function HealthTab({
           <div style={css.sectionTitle}>Her Reactions — Last 30 Days</div>
           <div style={css.card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <div style={{ fontSize: 14, color: T.text }}>❤️ She loved it</div>
+              <div style={{ fontSize: 14, color: T.text }}>She loved it</div>
               <div style={{ fontSize: 14, fontWeight: "bold", color: T.green }}>{partnerReactions.positive}x</div>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <div style={{ fontSize: 14, color: T.text }}>😐 She noticed</div>
+              <div style={{ fontSize: 14, color: T.text }}>She noticed</div>
               <div style={{ fontSize: 14, fontWeight: "bold", color: T.accent }}>{partnerReactions.neutral}x</div>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ fontSize: 14, color: T.text }}>👎 Missed the mark</div>
+              <div style={{ fontSize: 14, color: T.text }}>Missed the mark</div>
               <div style={{ fontSize: 14, fontWeight: "bold", color: T.red }}>{partnerReactions.negative}x</div>
             </div>
           </div>

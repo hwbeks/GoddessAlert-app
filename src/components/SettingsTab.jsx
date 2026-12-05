@@ -3,6 +3,7 @@ import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import TheCode from "./TheCode";
 import SelfAssessmentScreen from "./SelfAssessmentScreen";
+import Icon from "./Icon";
 
 const REMEASURE_DAYS = 60;
 
@@ -163,20 +164,20 @@ export default function SettingsTab({
       <div style={css.card}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
-            <div style={{ fontSize: 14, color: T.text }}>📧 Email reminders</div>
+            <div style={{ fontSize: 14, color: T.text, display: "flex", alignItems: "center", gap: 8 }}><Icon name="mail" size={18} color={T.blue} />Email reminders</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>Reliable — works on all devices</div>
           </div>
           <div onClick={() => setNotifyEmail((v) => !v)} style={{ width: 44, height: 24, borderRadius: 12, background: notifyEmail ? T.accent : T.border, position: "relative", cursor: "pointer", flexShrink: 0 }}>
-            <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#fff", position: "absolute", top: 3, left: notifyEmail ? 23 : 3, transition: "left 0.2s" }} />
+            <div style={{ width: 18, height: 18, borderRadius: "50%", background: T.card, position: "absolute", top: 3, left: notifyEmail ? 23 : 3, transition: "left 0.2s" }} />
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.border}` }}>
           <div>
-            <div style={{ fontSize: 14, color: T.text }}>💡 Daily tip by email</div>
+            <div style={{ fontSize: 14, color: T.text, display: "flex", alignItems: "center", gap: 8 }}><Icon name="bulb" size={18} color={T.blue} />Ideas by email</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>Receive your personalised tip every morning</div>
           </div>
           <div onClick={() => setNotifyTipEmail((v) => !v)} style={{ width: 44, height: 24, borderRadius: 12, background: notifyTipEmail ? T.accent : T.border, position: "relative", cursor: "pointer", flexShrink: 0 }}>
-            <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#fff", position: "absolute", top: 3, left: notifyTipEmail ? 23 : 3, transition: "left 0.2s" }} />
+            <div style={{ width: 18, height: 18, borderRadius: "50%", background: T.card, position: "absolute", top: 3, left: notifyTipEmail ? 23 : 3, transition: "left 0.2s" }} />
           </div>
         </div>
       </div>
@@ -184,7 +185,7 @@ export default function SettingsTab({
       {notifyEmail && (
         <div style={{ ...css.card, background: T.accentSoft, border: `1px solid ${T.accent}33`, marginBottom: 10 }}>
           <div style={{ fontSize: 12, color: T.accent, lineHeight: 1.6 }}>
-            ✉️ Reminders will be sent to the email you signed in with. Make sure to check your spam folder the first time.
+            Reminders will be sent to the email you signed in with. Make sure to check your spam folder the first time.
           </div>
         </div>
       )}
@@ -196,7 +197,7 @@ export default function SettingsTab({
         <label style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" }}>Day</label>
         <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
           {["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => (
-            <button key={d} onClick={() => setNotifyDay(d)} style={{ flex: 1, minWidth: 36, background: notifyDay === d ? T.accent : T.accentSoft, color: notifyDay === d ? "#0d0d0d" : T.text, border: `1px solid ${notifyDay === d ? T.accent : T.border}`, borderRadius: 8, padding: "8px 4px", fontSize: 11, fontWeight: "bold", cursor: "pointer", fontFamily: "Georgia, serif" }}>{d}</button>
+            <button key={d} onClick={() => setNotifyDay(d)} style={{ flex: 1, minWidth: 36, background: notifyDay === d ? T.accent : T.accentSoft, color: notifyDay === d ? T.onAccent : T.text, border: `1px solid ${notifyDay === d ? T.accent : T.border}`, borderRadius: 8, padding: "8px 4px", fontSize: 11, fontWeight: "bold", cursor: "pointer", fontFamily: T.font }}>{d}</button>
           ))}
         </div>
         <label style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" }}>Time</label>
@@ -204,7 +205,7 @@ export default function SettingsTab({
       </div>
 
       <button style={{ ...css.btn, marginTop: 8, background: prefSaved ? T.green : T.accent }} onClick={savePreferences}>
-        {prefSaved ? "✓ Saved" : "Save preferences"}
+        {prefSaved ? "Saved" : "Save preferences"}
       </button>
 
       {/* --- Partner details --- */}
@@ -219,7 +220,7 @@ export default function SettingsTab({
       </div>
 
       <button style={{ ...css.btn, marginTop: 8, background: partnerSaved ? T.green : T.accent }} onClick={savePartnerData}>
-        {partnerSaved ? "✓ Saved" : "Save partner details"}
+        {partnerSaved ? "Saved" : "Save partner details"}
       </button>
 
       {/* --- Remeasurement --- */}
@@ -227,7 +228,7 @@ export default function SettingsTab({
         <div style={{ marginTop: 24 }}>
           <div style={css.sectionTitle}>See how much you've grown</div>
           <div style={{ ...css.card, textAlign: "center" }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>📊</div>
+            <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}><Icon name="chart" size={28} color={T.accent} /></div>
             <div style={{ fontSize: 15, fontWeight: "bold", marginBottom: 6 }}>Ready to measure your growth?</div>
             <div style={{ fontSize: 13, color: T.muted, marginBottom: 16, lineHeight: 1.6 }}>
               You took your first assessment {daysSince} days ago. Since then you've received {tipsReceived} daily tips focused on your most challenging areas.
@@ -241,7 +242,7 @@ export default function SettingsTab({
         <div style={{ marginTop: 24 }}>
           <div style={css.sectionTitle}>Assessment updated</div>
           <div style={{ ...css.card, textAlign: "center" }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>✅</div>
+            <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}><Icon name="check" size={28} color={T.green} /></div>
             <div style={{ fontSize: 15, fontWeight: "bold", marginBottom: 6 }}>Well done</div>
             <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, marginBottom: isPremium ? 0 : 16 }}>
               Your assessment has been updated. Keep showing up — your tips will now reflect your current level.
@@ -258,7 +259,7 @@ export default function SettingsTab({
       {/* --- Redo assessment --- */}
       <div style={{ ...css.sectionTitle, marginTop: 24 }}>Your profile</div>
       <div style={css.card}>
-        <div style={{ fontSize: 14, color: T.text, marginBottom: 4 }}>🔄 Redo self assessment</div>
+        <div style={{ fontSize: 14, color: T.text, marginBottom: 4, display: "flex", alignItems: "center", gap: 8 }}><Icon name="refresh" size={18} color={T.blue} />Redo self assessment</div>
         <div style={{ fontSize: 11, color: T.muted, marginBottom: 14, lineHeight: 1.6 }}>
           Retake the assessment to update your profile and personalise your tips.
         </div>
@@ -280,10 +281,10 @@ export default function SettingsTab({
           style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 14, marginBottom: 14, borderBottom: `1px solid ${T.border}`, textDecoration: "none" }}
         >
           <div>
-            <div style={{ fontSize: 14, color: T.text }}>📄 Terms of Use</div>
+            <div style={{ fontSize: 14, color: T.text, display: "flex", alignItems: "center", gap: 8 }}><Icon name="doc" size={18} color={T.blue} />Terms of Use</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>Your rights and responsibilities</div>
           </div>
-          <div style={{ fontSize: 16, color: T.muted }}>›</div>
+          <Icon name="chevron" size={18} color={T.faint} />
         </a>
         <a
           href="https://goddessalert.com/privacy.html"
@@ -292,17 +293,17 @@ export default function SettingsTab({
           style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 14, marginBottom: 14, borderBottom: `1px solid ${T.border}`, textDecoration: "none" }}
         >
           <div>
-            <div style={{ fontSize: 14, color: T.text }}>🔒 Privacy Policy</div>
+            <div style={{ fontSize: 14, color: T.text, display: "flex", alignItems: "center", gap: 8 }}><Icon name="lock" size={18} color={T.blue} />Privacy Policy</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>How we handle your data</div>
           </div>
-          <div style={{ fontSize: 16, color: T.muted }}>›</div>
+          <Icon name="chevron" size={18} color={T.faint} />
         </a>
         <div onClick={() => setShowDeleteModal(true)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer" }}>
           <div>
-            <div style={{ fontSize: 14, color: T.red }}>🗑️ Delete my account</div>
+            <div style={{ fontSize: 14, color: T.red, display: "flex", alignItems: "center", gap: 8 }}><Icon name="trash" size={18} />Delete my account</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>Permanently remove all your data</div>
           </div>
-          <div style={{ fontSize: 16, color: T.muted }}>›</div>
+          <Icon name="chevron" size={18} color={T.faint} />
         </div>
       </div>
 
@@ -317,7 +318,7 @@ export default function SettingsTab({
         <div style={css.modal} onClick={() => !deleteLoading && setShowDeleteModal(false)}>
           <div style={css.modalBox} onClick={(e) => e.stopPropagation()}>
             <div style={{ textAlign: "center", marginBottom: 20 }}>
-              <div style={{ fontSize: 36, marginBottom: 12 }}>🗑️</div>
+              <div style={{ marginBottom: 12, display: "flex", justifyContent: "center" }}><Icon name="trash" size={36} color={T.red} /></div>
               <div style={{ fontSize: 20, fontWeight: "bold", color: T.red, marginBottom: 8 }}>Delete my account</div>
               <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.7 }}>
                 This will permanently delete all your data — events, reminders, check-ins, and your account. This cannot be undone.
