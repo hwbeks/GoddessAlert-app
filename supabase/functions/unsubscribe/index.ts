@@ -7,7 +7,7 @@
 // Antwoord is platte tekst: Supabase serveert geen HTML vanaf het standaarddomein.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient } from "../_shared/admin-client.ts";
 import { isUnsubscribeKind, UNSUBSCRIBE_UPDATES, verifyUnsubscribe } from "../_shared/unsubscribe.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,7 +28,7 @@ serve(async (req) => {
     return text("This link is not valid. You can change your email settings in the GoddessAlert app.", 400);
   }
 
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const supabase = adminClient();
   const { error } = await supabase.from("user_preferences").update(UNSUBSCRIBE_UPDATES[kind]).eq("user_id", userId);
   if (error) {
     console.error("unsubscribe: update mislukt", error.message);

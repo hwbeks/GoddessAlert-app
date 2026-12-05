@@ -18,13 +18,11 @@
 //     (bescherming tegen het opnieuw afspelen van een oud webhook-bericht).
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient as createAdminClient } from "../_shared/admin-client.ts";
 import { box, button, FROM_BILLING, footnote, heading, label, layout, link, muted, row, sendMail, text } from "../_shared/mail.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY")!;
 const STRIPE_WEBHOOK_SECRET = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const PRICE_YEARLY = "price_1TLThd5ueCdcfjYzCRQL6Cx8";
 const PRICE_MONTHLY = "price_1TLTfg5ueCdcfjYzJjllByzI";
@@ -96,7 +94,7 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const adminClient = createAdminClient();
 
   // ── Stripe Webhook ──────────────────────────────────────────
   if (req.headers.get("stripe-signature")) {

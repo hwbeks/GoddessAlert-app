@@ -23,3 +23,13 @@ verify_jwt = false
 # Afmeldlink in mails: werkt zonder inloggen; de HMAC-handtekening is de controle.
 [functions.unsubscribe]
 verify_jwt = false
+
+# Door de app aangeroepen. Ze controleren de inlogsessie zelf (functions/_shared/user-auth.ts).
+# verify_jwt uit omdat de platformcontrole alleen de oude JWT-sleutels begrijpt; met de nieuwe
+# publieke sleutel (sb_publishable_…) zou ze verzoeken kunnen weigeren. Zie Supabase-gids
+# "Migrating to publishable and secret API keys", stap 4.
+[functions.get-tips]
+verify_jwt = false
+
+[functions.send-welcome]
+verify_jwt = false

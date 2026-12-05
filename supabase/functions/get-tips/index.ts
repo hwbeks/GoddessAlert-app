@@ -4,11 +4,9 @@
 // wissen); submitted_by gaat niet meer mee naar de client. Logica verder ongewijzigd.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient } from "../_shared/admin-client.ts";
 import { getSessionUser } from "../_shared/user-auth.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 // Alle tipkolommen behalve submitted_by (gebruikers-id van de inzender; niet naar de client).
 const TIP_COLUMNS =
@@ -25,7 +23,7 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+  const supabase = adminClient();
 
   // Gebruiker alleen uit het inlogtoken; een userId in de body wordt genegeerd.
   const user = await getSessionUser(req, supabase);

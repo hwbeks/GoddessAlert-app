@@ -3,19 +3,17 @@
 // Alleen pg_cron mag deze functie aanroepen: zie ../_shared/cron-auth.ts.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient } from "../_shared/admin-client.ts";
 import { rejectUnlessCron } from "../_shared/cron-auth.ts";
 import { unsubscribeLink } from "../_shared/unsubscribe.ts";
 import { APP_URL, box, button, escapeHtml, footnote, heading, label, layout, link, muted, row, sendMail, text } from "../_shared/mail.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 serve(async (req) => {
   const denied = await rejectUnlessCron(req);
   if (denied) return denied;
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+  const supabase = adminClient();
   const now = new Date();
 
   // ── 1. TO-DO REMINDERS ──────────────────────────────────────

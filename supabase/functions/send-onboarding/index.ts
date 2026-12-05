@@ -4,19 +4,17 @@
 // De tijdcontrole hieronder blijft als vangnet staan, mocht de job vaker draaien.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient } from "../_shared/admin-client.ts";
 import { rejectUnlessCron } from "../_shared/cron-auth.ts";
 import { unsubscribeLink } from "../_shared/unsubscribe.ts";
 import { button, footnote, heading, layout, link, muted, sendMail, text } from "../_shared/mail.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 serve(async (req) => {
   const denied = await rejectUnlessCron(req);
   if (denied) return denied;
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+  const supabase = adminClient();
   const now = new Date();
   const utcTime = now.toISOString().slice(11, 16);
 

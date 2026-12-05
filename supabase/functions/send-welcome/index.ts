@@ -5,12 +5,10 @@
 // 2026-12-05: nieuwe stijl en discreet onderwerp via ../_shared/mail.ts.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient } from "../_shared/admin-client.ts";
 import { getSessionUser } from "../_shared/user-auth.ts";
 import { box, button, footnote, heading, layout, link, muted, sendMail, text } from "../_shared/mail.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,7 +22,7 @@ serve(async (req) => {
   }
 
   // Alleen naar het eigen, geverifieerde adres van de ingelogde gebruiker; de body wordt genegeerd.
-  const user = await getSessionUser(req, createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY));
+  const user = await getSessionUser(req, adminClient());
   const email = user?.email;
   if (!email) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });

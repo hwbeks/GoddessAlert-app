@@ -69,11 +69,15 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 `npx supabase functions deploy <naam> --remote=bcsyjkbhimsvbzufczyu --use-api` (voor `bright-worker` plus `--no-verify-jwt`). Altijd een functienaam opgeven en **nooit `--prune`**: dat verwijdert alle functies die niet in de repo staan.
 - **Opgelost — functies die pg_cron aanroept** (`send-reminders`, `send-stats`, `send-onboarding`): ze weigeren sinds 2026-12-05 elke aanroep zonder de cron-sleutel (401), ook met de anon key. Gedeelde controle in `supabase/functions/_shared/cron-auth.ts`; `verify_jwt` uit (in `config.toml`). De jobs halen de sleutel bij elke aanroep uit **Supabase Vault** (`cron_secret`); de functies kennen alleen de SHA-256-hash (secret `CRON_SECRET_SHA256`). Sleutel vervangen: `supabase/schema/README.md`.
   - Job 7 `send-stats-twice-daily` (09:00/21:00 UTC), job 8 `send-reminders-every-minute` (elke minuut, nodig voor de minuutvergelijking), job 9 `send-onboarding-daily` (sinds 2026-12-05 alleen 09:00 UTC; was elke minuut).
-  - Er staat geen `service_role`-sleutel meer in `cron.job`. Wel stond hij daar van april tot 2026-12-05 in platte tekst → **roteren staat nog open** (zie hieronder).
+  - Er staat geen `service_role`-sleutel meer in `cron.job`. Wel stond hij daar van april tot 2026-12-05 in platte tekst → wordt onbruikbaar met de sleutelwissel (zie hieronder).
   - Onderbreking op 2026-12-05 tussen 15:39 en 15:43 UTC (job 8 had de sleutel nog niet); er stond in dat venster niets gepland.
 - **Vercel-cron verwijderd** (2026-12-05): `vercel.json`, `api/cron.js` en `CRON_SECRET` in Vercel zijn weg. Vóór die datum riepen Vercel en job 8 de functie om 06:00 UTC allebei aan; dat kan dubbele tip- en weekmails hebben veroorzaakt (niet gecontroleerd).
 - **Andere pg_cron-jobs** (zie `supabase/schema/public.sql`): job 10 `apply-retention-policy` om 03:00 UTC (bewaartermijn, zie hieronder).
-- **Open: `service_role`-sleutel roteren.** Hij stond tot 2026-12-05 in platte tekst in `cron.job`. Let op: de huidige sleutels zijn de oude JWT-sleutels; die vervangen maakt ook de anon key in `src/supabase.js` ongeldig en logt alle gebruikers uit. Aanpak: overstappen op de nieuwe Supabase API-sleutels (publishable + secret), de app en Edge Functions omzetten, daarna de oude JWT-sleutels uitschakelen. Plannen, niet overhaast doen.
+- **Sleutelwissel — deadline: de oude sleutels (`anon`, `service_role`) werken volgens Supabase tot eind 2026.** Daarna stopt de app als hij ze nog gebruikt. De wissel logt **niemand** uit (dat doet alleen het vervangen van het JWT-geheim, een aparte stap) en het uitschakelen van de oude sleutels is met één klik terug te draaien. De nieuwe sleutels bestaan al (`default`); Edge Functions krijgen ze automatisch via `SUPABASE_SECRET_KEYS`.
+  - **A (klaar, branch `sleutelwissel`):** alle functies via `supabase/functions/_shared/admin-client.ts` (geheime sleutel, geen terugval op de oude); `get-tips` en `send-welcome` `verify_jwt = false` (ze controleren de sessie zelf); app gebruikt de publieke sleutel `sb_publishable_…` in `src/supabase.js`. Getest: de gateway accepteert die sleutel zoals supabase-js hem stuurt (anon krijgt 42501, zoals bedoeld).
+  - **B (live, per stap akkoord):** 1. functies deployen (eerst `unsubscribe`, `send-stats`, `send-onboarding`; dan `get-tips`, `send-welcome`; dan `bright-worker`; als laatste `send-reminders`), na elke stap logs. 2. App live, testen (inloggen, tip, instelling opslaan). 3. Supabase-sleutels uit de Vercel-omgevingsvariabelen halen (niet gebruikt). 4. Enkele dagen logs volgen, incl. de check-in-run van maandag. 5. Founder schakelt de oude sleutels uit (Settings → API Keys) en test. Daarmee is ook de in `cron.job` gelekte `service_role`-sleutel onbruikbaar.
+  - **C (later, geen deadline):** overstap op JWT signing keys, zodat ook het oude gedeelde JWT-geheim verdwijnt.
+  - **GoddessGrounded heeft dezelfde deadline** (eigen project, eigen oude sleutels): nog niet bekeken.
 - Let op: `supabase secrets set/unset` verhoogt het versienummer van álle functies, ook als hun code niet verandert. De MCP-koppeling mag geen Vault gebruiken; `npx supabase db query --remote=bcsyjkbhimsvbzufczyu` (als `postgres`) wel.
 - **Opgelost — `get-tips`** (2026-12-05): nam de `userId` uit de body en werkte met de service role; met de anon key kon iedereen de tipgegevens van een ander opvragen (zwakste categorie, streak-niveau) en diens `seen_tips` wissen. Nu komt de gebruiker uit het inlogtoken via de gedeelde controle `supabase/functions/_shared/user-auth.ts` (`getSessionUser`), en gaat `submitted_by` niet meer mee. Getest: zonder sleutel en met anon key 401. Nog niet getest met een echte inlogsessie (app openen en kijken of de tip verschijnt). Nieuwe app-functies: altijd `getSessionUser`, nooit een id uit de body.
 - **Opgelost — `send-welcome`** (2026-12-05): stuurde de welkomstmail naar elk adres uit de body; met de anon key een open mailroute vanaf hello@. Nu alleen naar het adres van de ingelogde gebruiker (`getSessionUser`). Getest: zonder sleutel en met anon key 401; nog niet met een echte nieuwe aanmelding.
@@ -106,7 +110,7 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 **Openstaand, op volgorde:**
 1. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
 2. **Volgende migraties:** controleregel op `notify_day` zodra de nieuwe app live is; `pg_net` uit het `public`-schema (vereist opnieuw installeren, cron-jobs even zonder mail; liefst bij de overstap naar Pro).
-3. **`service_role`-sleutel roteren** (zie hierboven).
+3. **Sleutelwissel vóór eind 2026** (zie hierboven; deadline).
 4. **Schaalbaarheid `send-reminders`:** haalt elke minuut álle openstaande reminders en álle events op en filtert in de code. Indexen helpen daar niet. Werkt nu prima; wordt een probleem bij enkele honderden actieve gebruikers (orde 10.000 rijen per minuut). Oplossing: in SQL alleen de rijen selecteren die in het komende minuutvenster vallen (bijv. een databasefunctie), of reminders per uur plannen.
 
 **Mee te nemen in het herontwerp (`nieuwe-stijl`):**
@@ -131,7 +135,7 @@ Leidend voor de volgorde van het werk. Redenering achter Capacitor/IAP: `../CLAU
 **Fase 1 — nieuwe stijl afronden en live (web).** Volgende stap.
 - Ontwerp afmaken op `nieuwe-stijl`; mee te nemen: zie "Mee te nemen in het herontwerp" hierboven.
 - Vóór samenvoegen: `nieuwe-stijl` bovenop `main` zetten (bevat de supabase-commits nog onder andere hashes).
-- Tegelijk de sleutelwissel: overstappen op de nieuwe Supabase API-sleutels (publishable + secret) en de oude JWT-sleutels uitschakelen (zie "`service_role`-sleutel roteren"). Gebruikers worden zo maar één keer uitgelogd.
+- De sleutelwissel gaat los van deze fase en eerder live, vanwege de deadline van eind 2026 (zie "Sleutelwissel" onder Security).
 
 **Fase 2 — fundament voor de relaunch.**
 - Supabase Pro (geen auto-pauze, dagelijkse back-ups) en daarna lekwachtwoord-bescherming aan.
