@@ -340,6 +340,7 @@ begin
 end;
 $function$
 ;
+-- rechten (EXECUTE): {postgres=X/postgres}
 
 -- ======================================================================
 -- Triggers (public + auth.users)

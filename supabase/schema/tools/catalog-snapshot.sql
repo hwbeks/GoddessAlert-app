@@ -29,7 +29,7 @@ policies as (
   from pg_policies where schemaname = 'public'
 ),
 funcs as (
-  select string_agg(pg_get_functiondef(p.oid) || ';', E'\n\n' order by p.proname) as ddl
+  select string_agg(pg_get_functiondef(p.oid) || ';' || E'\n-- rechten (EXECUTE): ' || coalesce(p.proacl::text, 'standaard: iedereen'), E'\n\n' order by p.proname) as ddl
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   left join pg_depend dep on dep.objid = p.oid and dep.deptype = 'e'
   where n.nspname = 'public' and dep.objid is null
