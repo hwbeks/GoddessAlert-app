@@ -35,7 +35,7 @@ Alleen in de database, niet in de code: `affiliates` (leeg) en `refunds`.
 - `supabase/functions/` — broncode van alle 9 Edge Functions (opgehaald van live; deployen zie Security).
 - `supabase/schema/public.sql` — momentopname van het live schema (tabellen, RLS, functies, rechten, cron-jobs zonder tokens). Opnieuw maken: `supabase/schema/README.md`.
 - `supabase/config.toml` — o.a. `verify_jwt = false` voor `bright-worker` en `send-reminders`.
-- **Nog geen `supabase/migrations/`**: eerst een basismigratie maken en die in de live migratiegeschiedenis als uitgevoerd markeren (wijziging live, alleen met akkoord). Tot dan geen bestanden in `migrations/` zetten: de Supabase-GitHub-koppeling kan ze bij een push naar `main` op productie uitvoeren.
+- `supabase/migrations/` — **elke schemawijziging is vanaf 2026-12-05 een migratie.** Basis: `20261205170000_baseline.sql` (stand 2026-12-05, live als uitgevoerd gemarkeerd, niet getest op een lege database). Werkwijze en commando's: `supabase/schema/README.md`. Uitvoeren alleen met akkoord van de founder, via `npx supabase db push --remote=bcsyjkbhimsvbzufczyu`; daarna de momentopname opnieuw maken (verschil = iemand wijzigde iets via het dashboard).
 
 Alle gebruikerstabellen hangen met `ON DELETE CASCADE` aan `auth.users` (direct of via `public.users`): het inlogaccount verwijderen ruimt alles op.
 
@@ -49,8 +49,8 @@ Herstelstap bij een kapotte Edge Function: Supabase dashboard → Edge Functions
 - Stripe live secret key aangemaakt 2026-04-12, opgeslagen in Supabase Edge Function secrets (Stripe toont 'm maar één keer — bij verlies: nieuwe key + secrets bijwerken). 7-dagen trial-banner is nu hardcoded frontend-tekst; Stripe eindigt de trial niet automatisch — vereist nog een webhook die `trial_end` checkt.
 - Favicon (12-04-2026): gouden "G" op zwart (#0d0d0d / #e8c97e), aanwezig in `public/`, expliciet tijdelijk tot een officieel merklogo er is.
 - Beide Supabase-projecten (GA + GG) staan op de gratis tier. Een gratis project pauzeert na ~een week zonder activiteit; queries lopen dan op een time-out tot het project in het dashboard hersteld is (gebeurd op 2026-12-05). "Disk IO"-waarschuwingen en een "restarting"-status horen bij dat pauze/hervat-gedrag. Voor de relaunch is Pro nodig (geen auto-pauze, dagelijkse back-ups, lekwachtwoord-bescherming).
-- Supabase is gekoppeld aan Vercel (zet Supabase-variabelen, ook de service role key, in het Vercel-project; CRA neemt alleen `REACT_APP_`-variabelen mee in de bundel) en aan GitHub (zie migraties hierboven). Deploys: `.github/workflows/deploy.yml` triggert bij elke push naar `main` een Vercel deploy hook.
-- **Pushen vanaf deze Mac kan niet:** git heeft geen GitHub-inlog en `gh` is niet geïnstalleerd. Wijzigingen op `main` gaan via de GitHub-website (zo zijn ook de eerdere "Update …"-commits gemaakt).
+- Supabase is gekoppeld aan Vercel (zet Supabase-variabelen, ook de service role key, in het Vercel-project; CRA neemt alleen `REACT_APP_`-variabelen mee in de bundel) Er is **geen** GitHub-koppeling in Supabase (gecontroleerd 2026-12-05; bewust zo gelaten: met koppeling worden migraties bij een push naar `main` automatisch op productie uitgevoerd, zonder akkoord per migratie; preview-branches vereisen Pro). Deploys: `.github/workflows/deploy.yml` triggert bij elke push naar `main` een Vercel deploy hook.
+- **Pushen gaat via GitHub Desktop** (git in de Terminal heeft geen GitHub-inlog; de founder klikt op Push/Publish). Supabase-werk gebeurt in de map `../GoddessAlert-app-supabase` (volgt `main`); de oorspronkelijke map `GoddessAlert-app` staat op `nieuwe-stijl` met ongecommit ontwerpwerk. Die branch bevat de supabase-commits nog onder andere hashes: vóór het samenvoegen `nieuwe-stijl` bovenop `main` zetten. Nieuwe branches altijd met `--no-track` aanmaken, anders pusht GitHub Desktop naar `main`.
 
 ## Security — gecontroleerd op 2026-12-05
 
@@ -103,7 +103,7 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 
 **Openstaand, op volgorde:**
 1. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
-2. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
+2. **Eerste migraties** (basismigratie staat sinds 2026-12-05): rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
 3. **`service_role`-sleutel roteren** (zie hierboven).
 4. **Schaalbaarheid `send-reminders`:** haalt elke minuut álle openstaande reminders en álle events op en filtert in de code. Indexen helpen daar niet. Werkt nu prima; wordt een probleem bij enkele honderden actieve gebruikers (orde 10.000 rijen per minuut). Oplossing: in SQL alleen de rijen selecteren die in het komende minuutvenster vallen (bijv. een databasefunctie), of reminders per uur plannen.
 5. **RLS-policies efficiënter** (Performance Advisor, 19 meldingen): `auth.uid()` → `(select auth.uid())`, zodat het per query één keer wordt berekend in plaats van per rij. Meenemen in de basismigratie; inhoud van de policies blijft gelijk.

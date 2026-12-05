@@ -6,21 +6,25 @@
 - **Tokens zijn verwijderd** uit de cron-jobs. Zet nooit sleutels of tokens in dit bestand.
 - Opgehaald via de systeemcatalogus met alleen-lezen-queries, omdat `supabase db dump` Docker nodig heeft. Dat staat niet op deze Mac.
 
-## Handmatige wijzigingen (`changes/`)
+## Handmatige wijzigingen (`changes/`, archief)
 
-Zolang er geen migraties zijn, staat elke wijziging die met de hand in de live database is uitgevoerd als SQL-bestand in `changes/` (datum + onderwerp), met uitleg waarom. Die bestanden worden niet automatisch uitgevoerd. Ze worden onderdeel van de basismigratie zodra die er is. Na elke wijziging: `public.sql` opnieuw maken (zie onder).
+Tot 2026-12-05 stond elke wijziging die met de hand in de live database is uitgevoerd als SQL-bestand in `changes/` (datum + onderwerp), met uitleg waarom. Die bestanden worden niet automatisch uitgevoerd. Ze zitten in de basismigratie; nieuwe wijzigingen gaan als migratie (zie onder).
 
 Eerdere wijzigingen van 2026-12-05 die niet in `changes/` staan (de cron-jobs naar Vault, standaardwaarde `notify_day`) zijn zichtbaar in de git-geschiedenis van `public.sql`.
 
-## Volgende stap: echte migraties
+## Migraties (sinds 2026-12-05)
 
-Het doel is dat elke schemawijziging als migratie in `supabase/migrations/` staat. Daarvoor is nodig:
+Elke schemawijziging staat als migratie in `supabase/migrations/`. De basis is `20261205170000_baseline.sql`: de stand van 2026-12-05, live alleen als uitgevoerd gemarkeerd (`migration repair`), nooit op productie uitgevoerd. De bestanden in `changes/` zijn het archief van de handmatige wijzigingen van die dag; ze zitten al in de basismigratie.
 
-1. Een basismigratie (`<timestamp>_baseline.sql`) op basis van deze momentopname.
-2. Die basismigratie in de database als "al uitgevoerd" markeren (`supabase migration repair --status applied <timestamp>`). Dit is een wijziging in de live database (alleen de migratiegeschiedenis), dus alleen met akkoord.
-3. Pas daarna nieuwe migraties toevoegen.
+Er is geen GitHub-koppeling in Supabase: een push naar GitHub voert niets uit. Een nieuwe migratie:
 
-Zolang stap 2 niet gedaan is: **geen bestanden in `supabase/migrations/` zetten.** De Supabase-GitHub-koppeling kan die bij een push naar `main` op productie proberen uit te voeren.
+1. `npx supabase migration new <onderwerp>` (vanuit de map van de app) en de SQL schrijven.
+2. Voorleggen aan de founder; pas na akkoord uitvoeren:
+   `npx supabase db push --remote=bcsyjkbhimsvbzufczyu` (toont eerst welke migraties nieuw zijn).
+3. Controleren: `npx supabase migration list --remote=bcsyjkbhimsvbzufczyu` (lokaal = live), daarna `public.sql` opnieuw maken (zie onder) en het verschil nalezen.
+4. Committen en via GitHub Desktop pushen.
+
+Nooit een uitgevoerde migratie achteraf wijzigen; corrigeren met een nieuwe migratie.
 
 ## Cron-sleutel vervangen
 
