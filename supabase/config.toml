@@ -19,3 +19,7 @@ verify_jwt = false
 
 [functions.send-onboarding]
 verify_jwt = false
+
+# Afmeldlink in mails: werkt zonder inloggen; de HMAC-handtekening is de controle.
+[functions.unsubscribe]
+verify_jwt = false

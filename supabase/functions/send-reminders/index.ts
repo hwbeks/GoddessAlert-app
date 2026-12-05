@@ -5,6 +5,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { rejectUnlessCron } from "../_shared/cron-auth.ts";
+import { unsubscribeLink } from "../_shared/unsubscribe.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -260,6 +261,7 @@ serve(async (req) => {
     const email = userData?.user?.email;
     if (!email) continue;
 
+    const unsub = await unsubscribeLink(pref.user_id, "email");
     await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -269,6 +271,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: "GoddessAlert <hello@goddessalert.com>",
         to: [email],
+        headers: unsub.headers,
         subject: "Time to check in — GoddessAlert",
         html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
           <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
@@ -281,7 +284,7 @@ serve(async (req) => {
             You receive this nudge every ${pref.notify_day} at ${pref.notify_time}.
             <a href="https://app.goddessalert.com" style="color:#e8c97e;">Change settings</a>
           </div>
-        </div>`,
+        ${unsub.footerHtml}</div>`,
       }),
     });
 
@@ -426,6 +429,7 @@ serve(async (req) => {
     const email = userData?.user?.email;
     if (!email) continue;
 
+    const unsub = await unsubscribeLink(pref.user_id, "tips");
     await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -435,6 +439,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: "GoddessAlert <hello@goddessalert.com>",
         to: [email],
+        headers: unsub.headers,
         subject: "💡 Your tip for today — GoddessAlert",
         html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
           <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
@@ -445,7 +450,7 @@ serve(async (req) => {
             <a href="https://app.goddessalert.com" style="color:#e8c97e;display:block;margin-top:8px;">Upgrade →</a>
           </div>` : ""}
           <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-        </div>`,
+        ${unsub.footerHtml}</div>`,
       }),
     });
 
@@ -545,6 +550,7 @@ serve(async (req) => {
     const email = userData?.user?.email;
     if (!email) continue;
 
+    const unsub = await unsubscribeLink(pref.user_id, "email");
     await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -554,6 +560,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: "GoddessAlert <hello@goddessalert.com>",
         to: [email],
+        headers: unsub.headers,
         subject: "Your week in GoddessAlert — keep going",
         html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
           <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
@@ -568,7 +575,7 @@ serve(async (req) => {
           </div>` : ""}
           <div style="font-size:15px;color:#e8c97e;font-style:italic;margin-bottom:32px;">Keep showing up.</div>
           <a href="https://app.goddessalert.com" style="display:inline-block;background:#e8c97e;color:#0d0d0d;text-decoration:none;padding:14px 32px;border-radius:30px;font-weight:bold;font-size:14px;">Open GoddessAlert →</a>
-        </div>`,
+        ${unsub.footerHtml}</div>`,
       }),
     });
 

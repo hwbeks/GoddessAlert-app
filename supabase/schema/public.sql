@@ -209,7 +209,7 @@ alter table public.tips enable row level security;
 create table public.user_preferences (
   id uuid not null default gen_random_uuid(),
   user_id uuid,
-  notify_email boolean default true,
+  notify_email boolean default false,
   notify_push boolean default false,
   notify_day text default 'mon'::text,
   notify_time text default '09:00'::text,

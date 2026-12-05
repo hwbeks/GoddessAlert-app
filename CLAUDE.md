@@ -39,7 +39,7 @@ Alleen in de database, niet in de code: `affiliates` (leeg) en `refunds`.
 
 Alle gebruikerstabellen hangen met `ON DELETE CASCADE` aan `auth.users` (direct of via `public.users`): het inlogaccount verwijderen ruimt alles op.
 
-Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`. Alle zes nagekeken en beveiligd (2026-12-05). `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
+Edge Functions (live, bevestigd 2026-12-05; bron in `supabase/functions/`): `bright-worker` (Stripe-webhook, checkout, delete-account), `send-reminders`, `send-stats`, `send-onboarding`, `get-tips`, `send-welcome`, `unsubscribe` (afmeldlinks). Alle nagekeken en beveiligd (2026-12-05). `send-invite` staat alleen nog in de repo (tijdelijk niet live, zie Security).
 
 Herstelstap bij een kapotte Edge Function: Supabase dashboard → Edge Functions → naam → Editor → code opnieuw plakken → Deploy. De editor toont soms een lege template — nooit die leeg opslaan.
 
@@ -85,12 +85,13 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - Bewaartermijn: één functie `apply_retention_policy()` + job 10 (03:00 UTC) verwijdert gebruiksgegevens ouder dan 2 jaar; vervangt drie kapotte/nutteloze opruimfuncties. Niet via de API aan te roepen.
 - Dataminimalisatie: 16 ongebruikte, lege kolommen verwijderd uit `users` (o.a. `age`, `cultural_background`, dubbele instellingen, zelf te wijzigen `subscription_status`/`trial_ends_at`) en `partners` (o.a. `cultural_background`, `hobbies`, `preferences`). `users` bevat nu alleen `id`, `email`, `created_at` + de `partner_app_*`-voorbereiding; `partners` alleen `name` en `birthday`. Instellingen staan alleen in `user_preferences`. Nieuwe persoonsgegevens alleen toevoegen als een functie ze nu echt gebruikt.
 - Tips alleen nog leesbaar voor ingelogde gebruikers (policy `to authenticated`); de lege kolom `submitted_by` is weg. De duimpjes-tellers (`thumbs_up/down`) worden door de app bijgewerkt maar door RLS stil geblokkeerd (bewust: anders kan iedereen ze op elke waarde zetten); de echte beoordelingen staan in `tip_ratings`. Bij het herontwerp: de tellerregels uit `App.jsx` halen of tellen via `tip_ratings`.
+- **Mails opt-in en afmeldbaar.** Weekmails (check-in + samenvatting, `notify_email`) staan voor nieuwe gebruikers standaard uit (database en `App.jsx`); bestaande gebruikers hielden hun instelling (besluit founder). Reden: discretie, een mail met "GoddessAlert" in het onderwerp kan de app verraden. Elke optionele mail (check-in, samenvatting, dagelijkse tip, onboarding dag 2/3) heeft een ondertekende afmeldlink plus `List-Unsubscribe`-headers: module `supabase/functions/_shared/unsubscribe.ts`, functie `unsubscribe` (`verify_jwt = false`, HMAC-controle met secret `UNSUBSCRIBE_SECRET`; vervangen maakt alle oude links ongeldig). Een klik meldt direct af (ook bij een linkscanner; veilige kant op). To-do- en gebeurtenis-reminders hebben geen afmeldlink (zelf aangemaakt, verwijderen in de app). Nieuwe mails: altijd `unsubscribeLink()` gebruiken.
 - `send-invite` tijdelijk live verwijderd (code blijft in `supabase/functions/send-invite/`, gemarkeerd als niet live). Het uitnodigingsformulier op de landingspagina werkte toch al niet (401: de pagina stuurt geen sleutel mee), maar de functie was wél te misbruiken met de publieke anon key. **Moet terugkomen**, zie hieronder.
 
 **send-invite: eisen voor de nieuwe versie** (besluit founder 2026-12-05: de functie komt terug zodra de upgrade klaar is, en moet dan goed werken):
 - **Doel:** iemand anoniem op het bestaan van GoddessAlert kunnen wijzen. De identiteit van de afzender wordt nooit opgeslagen of getoond.
 - **Geen misbruik:** botbescherming die server-side wordt gecontroleerd (bijv. Cloudflare Turnstile, privacyvriendelijk); rate limit in de database in plaats van in het geheugen: per afzender (gehasht IP, per uur) én **per ontvanger** (bijv. max. 1 uitnodiging per adres per 30 dagen). Dat laatste voorkomt ook dat iemand een ander bestookt.
-- **Afmelden:** elke uitnodiging bevat een link "stuur mij dit nooit meer"; dat adres komt (gehasht) op een blokkeerlijst die altijd wordt gecontroleerd.
+- **Afmelden:** elke uitnodiging bevat een link "stuur mij dit nooit meer" (bouw voort op `_shared/unsubscribe.ts`); dat adres komt (gehasht) op een blokkeerlijst die altijd wordt gecontroleerd.
 - **Dataminimalisatie:** e-mailadressen alleen als gezouten hash opslaan, alleen voor rate limit en blokkeerlijst; rate-limitgegevens na 30 dagen weg (via `apply_retention_policy()`).
 - **Vaste inhoud**, geen vrije tekst van de afzender (zo houden). Template in de nieuwe navy-stijl.
 - **Geen meldingsmail per uitnodiging** naar hello@ (verdubbelt volume bij misbruik); aantallen in `send-stats` opnemen.
@@ -101,10 +102,14 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 
 **Openstaand, op volgorde:**
 1. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
-2. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
-3. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
-4. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
-5. **`service_role`-sleutel roteren** (zie hierboven).
+2. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
+3. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
+4. **`service_role`-sleutel roteren** (zie hierboven).
+
+**Mee te nemen in het herontwerp (`nieuwe-stijl`):**
+- Onboarding: een duidelijke keuze voor de weekmails (standaard uit), met de vermelding dat mails "GoddessAlert" in het onderwerp hebben.
+- Discrete onderwerpregels en optioneel een neutrale afzendernaam (nu o.a. *"Does she know you remembered? — GoddessAlert"*).
+- Duimpjes-tellerregels uit `App.jsx` halen (zie tips hierboven).
 
 **Bewust uitgesteld tot de relaunch:** lekwachtwoord-bescherming (alleen op Pro) en strengere wachtwoordeisen, omdat bestaande gebruikers anders mogelijk hun wachtwoord moeten wijzigen. De Advisor blijft dit tot die tijd melden.
 

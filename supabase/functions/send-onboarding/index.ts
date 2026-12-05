@@ -6,6 +6,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { rejectUnlessCron } from "../_shared/cron-auth.ts";
+import { unsubscribeLink } from "../_shared/unsubscribe.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -47,6 +48,7 @@ serve(async (req) => {
 
     // ── DAG 2 EMAIL ─────────────────────────────────────────
     if (daysSince >= 1 && lastSent < 2) {
+      const unsub = await unsubscribeLink(user.id, "onboarding");
       await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -56,6 +58,7 @@ serve(async (req) => {
         body: JSON.stringify({
           from: "GoddessAlert <hello@goddessalert.com>",
           to: [user.email],
+          headers: unsub.headers,
           subject: "One small thing that makes a big difference — GoddessAlert",
           html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
             <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
@@ -71,7 +74,7 @@ serve(async (req) => {
               You're receiving this because you signed up for GoddessAlert.<br>
               <a href="https://goddessalert.com" style="color:#e8c97e;">goddessalert.com</a>
             </div>
-          </div>`,
+          ${unsub.footerHtml}</div>`,
         }),
       });
 
@@ -85,6 +88,7 @@ serve(async (req) => {
 
     // ── DAG 3 EMAIL ─────────────────────────────────────────
     else if (daysSince >= 2 && lastSent < 3) {
+      const unsub = await unsubscribeLink(user.id, "onboarding");
       await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -94,6 +98,7 @@ serve(async (req) => {
         body: JSON.stringify({
           from: "GoddessAlert <hello@goddessalert.com>",
           to: [user.email],
+          headers: unsub.headers,
           subject: "Does she know you remembered? — GoddessAlert",
           html: `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;background:#0d0d0d;color:#f0ece0;padding:40px 32px;border-radius:12px;">
             <div style="font-size:28px;color:#e8c97e;font-style:italic;margin-bottom:8px;">GoddessAlert</div>
@@ -109,7 +114,7 @@ serve(async (req) => {
               You're receiving this because you signed up for GoddessAlert.<br>
               <a href="https://goddessalert.com" style="color:#e8c97e;">goddessalert.com</a>
             </div>
-          </div>`,
+          ${unsub.footerHtml}</div>`,
         }),
       });
 
