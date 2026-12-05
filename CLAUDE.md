@@ -111,7 +111,8 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 
 **Mee te nemen in het herontwerp (`nieuwe-stijl`):**
 - Onboarding: een duidelijke keuze voor de weekmails (standaard uit), met de vermelding dat mails "GoddessAlert" in het onderwerp hebben.
-- Discrete onderwerpregels en optioneel een neutrale afzendernaam (nu o.a. *"Does she know you remembered? — GoddessAlert"*).
+- ~~Discrete onderwerpregels en neutrale afzendernaam~~ **Klaar en live (2026-12-05):** alle mails via `supabase/functions/_shared/mail.ts` (navy-stijl, afzender "GA", neutrale onderwerpen en preheader; "GoddessAlert" alleen bij betaalmails). **Nieuwe mails altijd via deze module**, gebruikerstekst altijd door `escapeHtml`, nooit eigen tekst of namen in het onderwerp.
+- **Open:** de mail "payment failed" wees naar een Stripe-testportaal; nu verwijst hij naar billing@. Een echt klantportaal (Stripe Customer Portal) instellen, of bij RevenueCat beheren via de App Store/Play Store.
 - Duimpjes-tellerregels uit `App.jsx` halen (zie tips hierboven).
 - **The Code: geen tab, geen paasei (besluit founder 2026-12-05).** Een tip of challenge kan een Romeins cijfer (I–VII, Source Serif) tonen dat naar dat principe in The Code linkt; zo ontdekt de gebruiker The Code via wat hij al doet. **Optioneel:** niet elke tip hoeft bij een principe te horen; zonder koppeling toont de tip geen cijfer, en dat is prima. Alle zeven blijven te lezen via een vaste, rustige plek op Progress. Tabbalk: Home · Dates · Her · Progress · Settings (ontwerp-canvas bijgewerkt). Datamodel: `tips.code_principle` (1–7 of leeg). Tot release 2 blijft het bestaande linkje onderaan Settings/Progress staan.
 
