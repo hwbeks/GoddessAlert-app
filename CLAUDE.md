@@ -75,22 +75,21 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - **Andere pg_cron-jobs** (zie `supabase/schema/public.sql`): job 10 `apply-retention-policy` om 03:00 UTC (bewaartermijn, zie hieronder).
 - **Open: `service_role`-sleutel roteren.** Hij stond tot 2026-12-05 in platte tekst in `cron.job`. Let op: de huidige sleutels zijn de oude JWT-sleutels; die vervangen maakt ook de anon key in `src/supabase.js` ongeldig en logt alle gebruikers uit. Aanpak: overstappen op de nieuwe Supabase API-sleutels (publishable + secret), de app en Edge Functions omzetten, daarna de oude JWT-sleutels uitschakelen. Plannen, niet overhaast doen.
 - Let op: `supabase secrets set/unset` verhoogt het versienummer van álle functies, ook als hun code niet verandert. De MCP-koppeling mag geen Vault gebruiken; `npx supabase db query --remote=bcsyjkbhimsvbzufczyu` (als `postgres`) wel.
-- Overige functies (`get-tips`, `send-welcome`, `send-invite`, `send-stats`, `send-onboarding`, `hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken.
+- Overige functies (`get-tips`, `send-welcome`, `send-invite`, `hyper-worker`, `rapid-function`) hebben `verify_jwt: true`, maar hun code is nog niet nagekeken. Let op: `verify_jwt` laat ook de publieke anon key door, dus het is geen toegangscontrole.
+
+**Opgelost op 2026-12-05** (details in de git-geschiedenis en `supabase/schema/changes/`):
+- Check-in-mails gingen bij 8 van de 10 gebruikers nooit uit (`'monday'` vs `'mon'`). `send-reminders` vergelijkt nu op drie letters; data en standaardwaarde zijn `'mon'`; `App.jsx` gebruikt `"mon"` (live met `nieuwe-stijl`).
+- Bewaartermijn: één functie `apply_retention_policy()` + job 10 (03:00 UTC) verwijdert gebruiksgegevens ouder dan 2 jaar; vervangt drie kapotte/nutteloze opruimfuncties. Niet via de API aan te roepen.
+- Dataminimalisatie: 16 ongebruikte, lege kolommen verwijderd uit `users` (o.a. `age`, `cultural_background`, dubbele instellingen, zelf te wijzigen `subscription_status`/`trial_ends_at`) en `partners` (o.a. `cultural_background`, `hobbies`, `preferences`). `users` bevat nu alleen `id`, `email`, `created_at` + de `partner_app_*`-voorbereiding; `partners` alleen `name` en `birthday`. Instellingen staan alleen in `user_preferences`. Nieuwe persoonsgegevens alleen toevoegen als een functie ze nu echt gebruikt.
 
 **Openstaand, op volgorde:**
-1. Gebruikers kunnen `subscription_status` en `trial_ends_at` in hun eigen `users`-rij wijzigen. De app gebruikt die kolommen nu niet, maar zodra iets ze wel gebruikt, kan iemand zichzelf een abonnement geven. Afschermen of weghalen.
-2. ~~Cron en `send-reminders` onbeveiligd~~ — opgelost, zie hierboven.
-3. Actieve tips zijn zonder login leesbaar, inclusief `submitted_by` (gebruikers-id). Beperken tot ingelogde gebruikers, zonder die kolom.
-4. Security Advisor: `pg_net` staat in het `public`-schema. (De `search_path`-meldingen zijn op 2026-12-05 opgelost met de nieuwe bewaartermijnfunctie.)
-5. `users` bevat gevoelige velden (`age`, `cultural_background`, `education_level`, `hobbies`). Dataminimalisatie: weghalen wat niet gebruikt wordt. Er staan echte gegevens in, dus nooit zonder uitdrukkelijk akkoord van de founder.
-
-**Bevindingen schema-review (2026-12-05), nog open:**
-- ~~Check-in-mails gingen bij 8 van de 10 gebruikers nooit uit~~ — **opgelost 2026-12-05.** Oorzaak: standaardwaarde `'monday'` (database en `App.jsx`) terwijl de app-knoppen en `send-reminders` `'mon'`…`'sun'` gebruiken. Nu: `send-reminders` vergelijkt op de eerste drie letters, de data en de databasestandaard zijn `'mon'`, en `App.jsx` gebruikt `"mon"` (gaat live met `nieuwe-stijl`). **Nog doen zodra die app live is:** controleregel `check (notify_day in ('mon','tue','wed','thu','fri','sat','sun'))` op `user_preferences`, zodat dit niet terugkomt.
-- **Instellingen staan dubbel:** `users` (`notification_email`, `checkin_day`, `checkin_time`) én `user_preferences` (`notify_email`, `notify_day`, `notify_time`). `send-reminders` leest alleen `user_preferences`. Eén bron kiezen, de andere kolommen weghalen.
-- ~~Bewaartermijn zou vanaf 2028 vastlopen~~ — **opgelost 2026-12-05** (`supabase/schema/changes/2026-12-05_bewaartermijn.sql`). Nu één functie `apply_retention_policy()` en één job (10, 03:00 UTC) in plaats van drie: verwijdert `health_scores`, `tip_ratings`, `seen_tips` en afgeronde `reminders` ouder dan 2 jaar. Vaste `search_path`, niet via de API aan te roepen (alleen `postgres`). Bewust verwijderen in plaats van "anonimiseren": de oude nul-UUID-aanpak faalde op de foreign key en was geen echte anonimisering. Accountgegevens blijven zolang het account bestaat.
-- **Privacy van partners (derden):** `partners` bevat `cultural_background`, `hobbies` en `preferences` over de partner, die zelf geen toestemming gaf. Alleen bewaren wat een functie nu echt gebruikt.
-- **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`. RLS filtert op `user_id`, dus elke query wordt een volledige tabelscan zodra de tabellen groeien.
-- **Extra verdedigingslaag:** `anon` heeft alle rechten op alle tabellen, inclusief `TRUNCATE` (Supabase-standaard; RLS beschermt). Bij de migratie-opzet rechten van `anon` beperken tot wat nodig is (vrijwel niets).
+1. **`send-invite` nakijken:** de landingspagina roept deze functie aan vanaf een openbaar formulier; risico op een open mailroute zoals eerder in `bright-worker`.
+2. **Overige Edge Functions nakijken:** `get-tips`, `send-welcome`, `hyper-worker`, `rapid-function`.
+3. **Tips zijn zonder login leesbaar**, inclusief `submitted_by` (gebruikers-id). Beperken tot ingelogde gebruikers, zonder die kolom.
+4. **E-mailmeldingen staan standaard aan** (`user_preferences.notify_email default true`). Opt-in (standaard uit) past beter bij de privacyprincipes.
+5. **Schaalbaarheid:** geen index op `user_id` in `events`, `reminders`, `health_scores`, `assessments` en `partners`; RLS filtert daarop, dus volledige tabelscans bij groei.
+6. **Basismigratie inrichten** (zie `supabase/schema/README.md`), en daarbij: rechten van `anon` beperken (heeft nu alle rechten incl. `TRUNCATE`; RLS beschermt), `pg_net` uit het `public`-schema, controleregel op `notify_day` zodra de nieuwe app live is.
+7. **`service_role`-sleutel roteren** (zie hierboven).
 
 **Bewust uitgesteld tot de relaunch:** lekwachtwoord-bescherming (alleen op Pro) en strengere wachtwoordeisen, omdat bestaande gebruikers anders mogelijk hun wachtwoord moeten wijzigen. De Advisor blijft dit tot die tijd melden.
 

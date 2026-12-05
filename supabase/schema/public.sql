@@ -85,12 +85,7 @@ create table public.partners (
   user_id uuid not null,
   name text not null,
   birthday date,
-  cultural_background text,
-  hobbies text,
-  preferences text,
-  relation_type text default 'partner'::text,
-  created_at timestamp with time zone default timezone('utc'::text, now()),
-  relationship_since date
+  created_at timestamp with time zone default timezone('utc'::text, now())
 );
 alter table public.partners add constraint partners_pkey PRIMARY KEY (id);
 alter table public.partners add constraint partners_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
@@ -239,17 +234,6 @@ create table public.users (
   id uuid not null,
   email text not null,
   created_at timestamp with time zone default timezone('utc'::text, now()),
-  language text default 'nl'::text,
-  age integer,
-  cultural_background text,
-  education_level text,
-  hobbies text,
-  notification_email boolean default true,
-  notification_push boolean default false,
-  checkin_day text default 'monday'::text,
-  checkin_time time without time zone default '09:00:00'::time without time zone,
-  subscription_status text default 'trial'::text,
-  trial_ends_at timestamp with time zone,
   partner_app_user_id uuid,
   partner_app_consent boolean default false,
   partner_app_consent_at timestamp with time zone
