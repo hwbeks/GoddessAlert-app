@@ -1,4 +1,5 @@
 import { T } from "../theme";
+import Icon from "./Icon";
 import { useState } from "react";
 
 export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
@@ -114,21 +115,12 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
   ];
 
   // ─── SVG-icoon Verbandtrommel ─────────────────────
-  const FirstAidIcon = ({ size = 28 }) => (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" style={{ display: "block" }}>
-      <rect x="8" y="20" width="48" height="36" rx="3" fill="none" stroke={T.accent} strokeWidth="2.5" />
-      <path d="M24 20 V14 a4 4 0 014-4 h8 a4 4 0 014 4 v6" fill="none" stroke={T.accent} strokeWidth="2.5" />
-      <line x1="32" y1="32" x2="32" y2="44" stroke={T.accent} strokeWidth="3" strokeLinecap="round" />
-      <line x1="26" y1="38" x2="38" y2="38" stroke={T.accent} strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-
   if (!showFirstAidKit) {
     return (
       <div
         onClick={() => setShowFirstAidKit(true)}
         style={{
-          background: "linear-gradient(135deg, #1a1600, #161616)",
+          background: T.accentSoft,
           border: `1px solid ${T.accent}44`,
           borderRadius: 16,
           padding: "24px 18px",
@@ -139,13 +131,13 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
         }}
       >
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
-          <FirstAidIcon size={48} />
+          <Icon name="lifebuoy" size={44} color={T.accent} />
         </div>
-        <div style={{ fontSize: 14, color: T.accent, fontStyle: "italic", marginBottom: 8, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 14, color: T.accent, marginBottom: 8, lineHeight: 1.5 }}>
           "When the going gets tough,<br />the tough get going."
         </div>
         <div style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginTop: 6 }}>
-          First Aid Kit →
+          First Aid Kit
         </div>
       </div>
     );
@@ -157,18 +149,18 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
     return (
       <div style={{ padding: "20px 24px 80px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <span onClick={() => setView("overview")} style={{ fontSize: 12, color: T.muted, cursor: "pointer", letterSpacing: 1 }}>← Back</span>
-          <span onClick={() => setShowFirstAidKit(false)} style={{ fontSize: 12, color: T.muted, cursor: "pointer", letterSpacing: 1 }}>✕ Close</span>
+          <button onClick={() => setView("overview")} style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: T.muted, display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontFamily: T.font }}><Icon name="back" size={18} />Back</button>
+          <button onClick={() => setShowFirstAidKit(false)} aria-label="Close" style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: T.muted, display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontFamily: T.font }}><Icon name="close" size={18} />Close</button>
         </div>
 
-        <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 8 }}>
           {t.category === "pattern" ? "Pattern" : "Situation"}
         </div>
-        <div style={{ fontSize: 22, color: T.text, fontStyle: "italic", marginBottom: 6, lineHeight: 1.3 }}>
+        <div style={{ fontSize: 22, color: T.text, marginBottom: 6, lineHeight: 1.3 }}>
           {t.title}
         </div>
         {t.tagline && (
-          <div style={{ fontSize: 14, color: T.muted, fontStyle: "italic", marginBottom: 20, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 14, color: T.muted, marginBottom: 20, lineHeight: 1.6 }}>
             {t.tagline}
           </div>
         )}
@@ -179,29 +171,29 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
         )}
 
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>What you're feeling</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 8 }}>What you're feeling</div>
           <div style={{ fontSize: 13, color: T.text, lineHeight: 1.7, whiteSpace: "pre-line" }}>{t.feeling}</div>
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>How it may land for her</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 8 }}>How it may land for her</div>
           <div style={{ fontSize: 13, color: T.text, lineHeight: 1.7, whiteSpace: "pre-line" }}>{t.forHer}</div>
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>What you might try</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 8 }}>What you might try</div>
           <div style={{ fontSize: 13, color: T.text, lineHeight: 1.7, whiteSpace: "pre-line" }}>{t.tryThis}</div>
         </div>
 
         <div style={{ background: T.accentSoft, border: `1px solid ${T.accent}33`, borderRadius: 12, padding: "16px 16px", marginTop: 20 }}>
           <div style={{ fontSize: 11, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Not</div>
-          <div style={{ fontSize: 13, color: T.muted, fontStyle: "italic", marginBottom: 12, lineHeight: 1.6 }}>"{t.notSay}"</div>
+          <div style={{ fontSize: 13, color: T.muted, marginBottom: 12, lineHeight: 1.6 }}>"{t.notSay}"</div>
           <div style={{ fontSize: 11, color: T.accent, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>Instead</div>
-          <div style={{ fontSize: 13, color: T.text, fontStyle: "italic", lineHeight: 1.6 }}>"{t.insteadSay}"</div>
+          <div style={{ fontSize: 13, color: T.text, lineHeight: 1.6 }}>"{t.insteadSay}"</div>
         </div>
 
-        <div style={{ fontSize: 11, color: T.muted, textAlign: "center", marginTop: 24, fontStyle: "italic" }}>
-          Want to understand more about this? →
+        <div style={{ fontSize: 11, color: T.muted, textAlign: "center", marginTop: 24 }}>
+          Want to understand more about this?
           <div style={{ fontSize: 10, marginTop: 4 }}>(coming in next version)</div>
         </div>
       </div>
@@ -213,12 +205,12 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
     return (
       <div style={{ padding: "20px 24px 80px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <span onClick={() => setView("overview")} style={{ fontSize: 12, color: T.muted, cursor: "pointer", letterSpacing: 1 }}>← Back</span>
-          <span onClick={() => setShowFirstAidKit(false)} style={{ fontSize: 12, color: T.muted, cursor: "pointer", letterSpacing: 1 }}>✕ Close</span>
+          <button onClick={() => setView("overview")} style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: T.muted, display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontFamily: T.font }}><Icon name="back" size={18} />Back</button>
+          <button onClick={() => setShowFirstAidKit(false)} aria-label="Close" style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: T.muted, display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontFamily: T.font }}><Icon name="close" size={18} />Close</button>
         </div>
 
-        <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 8 }}>A note on</div>
-        <div style={{ fontSize: 26, color: T.text, fontStyle: "italic", marginBottom: 24 }}>Repair</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 8 }}>A note on</div>
+        <div style={{ fontSize: 26, color: T.text, marginBottom: 24 }}>Repair</div>
 
         <div style={{ fontSize: 13, color: T.text, lineHeight: 1.8, marginBottom: 16 }}>
           Conflict happens in any close relationship. What matters more than avoiding it is what you do with what's left between you afterwards.
@@ -232,7 +224,7 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
           When the conflict is over, don't rush past it. Don't pretend it didn't happen. Come back to it, even briefly, even a day later. Acknowledge what was hard. Take ownership of your part without making it your full identity. Listen to her version without needing to defend yours yet.
         </div>
 
-        <div style={{ fontSize: 13, color: T.text, lineHeight: 1.8, fontStyle: "italic", marginTop: 24, paddingTop: 24, borderTop: `1px solid ${T.border}` }}>
+        <div style={{ fontSize: 13, color: T.text, lineHeight: 1.8, marginTop: 24, paddingTop: 24, borderTop: `1px solid ${T.border}` }}>
           Repair isn't about erasing the conflict. It's about choosing how you move forward together — sometimes, in ways that make you stronger.
         </div>
       </div>
@@ -243,8 +235,8 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
   return (
     <div style={{ padding: "20px 24px 80px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase" }}>First Aid Kit</div>
-        <span onClick={() => setShowFirstAidKit(false)} style={{ fontSize: 12, color: T.muted, cursor: "pointer", letterSpacing: 1 }}>✕ Close</span>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase" }}>First Aid Kit</div>
+        <button onClick={() => setShowFirstAidKit(false)} aria-label="Close" style={{ background: "none", border: "none", padding: 8, cursor: "pointer", color: T.muted, display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontFamily: T.font }}><Icon name="close" size={18} />Close</button>
       </div>
 
       <div style={{ fontSize: 13, color: T.text, lineHeight: 1.8, marginBottom: 16 }}>
@@ -276,7 +268,7 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
       </div>
 
       <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: 20, marginBottom: 16 }}>
-        <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 12 }}>The four patterns</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 12 }}>The four patterns</div>
         <div style={{ fontSize: 13, color: T.text, lineHeight: 1.7, marginBottom: 16 }}>
         These patterns can appear in almost every long-term relationship — yours, hers, everyone's. Reading them isn't about diagnosing her. It's about recognizing what's happening between you, so you can step out of it.
         </div>
@@ -287,26 +279,26 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
             style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: `1px solid ${T.border}`, cursor: "pointer" }}
           >
             <div style={{ fontSize: 13, color: T.text }}>
-              <span style={{ fontStyle: "italic", color: T.accent }}>{t.shortTitle}</span>
+              <span style={{ color: T.accent }}>{t.shortTitle}</span>
               <span style={{ color: T.muted }}> — {t.shortDesc}</span>
             </div>
-            <span style={{ fontSize: 14, color: T.muted }}>›</span>
+            <Icon name="chevron" size={18} color={T.faint} />
           </div>
         ))}
       </div>
 
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, color: T.accent, letterSpacing: 2, textTransform: "uppercase", marginBottom: 12 }}>Other situations</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.blue, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 12 }}>Other situations</div>
         {topics.map((t, i) => t.category === "situation" && (
           <div
             key={i}
             onClick={() => setView(i)}
             style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: `1px solid ${T.border}`, cursor: "pointer" }}
           >
-            <div style={{ fontSize: 13, color: T.text, fontStyle: "italic" }}>
+            <div style={{ fontSize: 13, color: T.text }}>
               {t.shortTitle}
             </div>
-            <span style={{ fontSize: 14, color: T.muted }}>›</span>
+            <Icon name="chevron" size={18} color={T.faint} />
           </div>
         ))}
       </div>
@@ -315,10 +307,10 @@ export default function FirstAidKit({ showFirstAidKit, setShowFirstAidKit }) {
         onClick={() => setView("repair")}
         style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 0", borderTop: `1px solid ${T.border}`, borderBottom: `1px solid ${T.border}`, cursor: "pointer", marginBottom: 24 }}
       >
-        <div style={{ fontSize: 13, color: T.accent, fontStyle: "italic" }}>
+        <div style={{ fontSize: 13, color: T.accent }}>
           A note on repair
         </div>
-        <span style={{ fontSize: 14, color: T.accent }}>›</span>
+        <Icon name="chevron" size={18} color={T.accent} />
       </div>
 
       <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.7, marginBottom: 12 }}>

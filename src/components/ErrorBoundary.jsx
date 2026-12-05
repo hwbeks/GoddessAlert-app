@@ -1,5 +1,6 @@
 import { Component } from "react";
 import { T, css } from "../theme";
+import Icon from "./Icon";
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -24,11 +25,11 @@ export default class ErrorBoundary extends Component {
           maxWidth: 360,
           margin: "0 auto",
         }}>
-          <div style={{ fontSize: 36, marginBottom: 16 }}>⚡</div>
+          <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}><Icon name="alert" size={36} color={T.accent} /></div>
           <div style={{
             fontSize: 18,
             color: T.accent,
-            fontStyle: "italic",
+            fontWeight: 600,
             marginBottom: 12,
             lineHeight: 1.3,
           }}>

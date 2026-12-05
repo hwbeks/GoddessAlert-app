@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import UpsellPrompt from "./UpsellPrompt";
+import Icon from "./Icon";
 
 function daysUntil(dateStr) {
   const today = new Date();
@@ -77,7 +78,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
         <div style={css.sectionTitle}>Upcoming Events</div>
         <button
           onClick={handleAddClick}
-          style={{ background: T.accent, color: "#0d0d0d", border: "none", borderRadius: 20, padding: "5px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: "Georgia, serif" }}
+          style={{ background: T.accent, color: T.onAccent, border: "none", borderRadius: 20, padding: "5px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: T.font }}
         >
           + Add
         </button>
@@ -96,7 +97,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
           <div key={ev.id} style={{ ...days <= 7 ? css.cardAccent : css.card, position: "relative" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ fontSize: 28 }}>{ev.emoji}</div>
+                <div style={{ width: 44, height: 44, borderRadius: 10, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", color: T.accent }}><Icon name={ev.category === "birthday" ? "cake" : ev.category === "anniversary" ? "ring" : "calendar"} size={22} /></div>
                 <div>
                   <div style={{ fontSize: 15, fontWeight: "bold" }}>{ev.name}</div>
                   <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Alert: {ev.days_before} days before</div>
@@ -105,7 +106,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ textAlign: "center" }}>
                   <div style={{ fontSize: 28, fontWeight: "bold", color: days <= 3 ? T.red : days <= 7 ? T.accent : T.green }}>
-                    {days === 0 ? "🎉" : days}
+                    {days === 0 ? <Icon name="party" size={26} /> : days}
                   </div>
                   <div style={{ fontSize: 10, color: T.muted, textTransform: "uppercase", letterSpacing: 1 }}>
                     {days === 0 ? "today" : "days"}
@@ -118,22 +119,23 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
       background: "transparent",
       border: "none",
       color: T.muted,
-      fontSize: 18,
       cursor: "pointer",
       lineHeight: 1,
-      padding: "4px 6px",
-      borderRadius: 6,
+      padding: "8px",
+      borderRadius: 8,
+      display: "flex",
     }}
     title="Delete event"
+    aria-label="Delete event"
   >
-    ×
+    <Icon name="close" size={18} />
   </button>
 )}
               </div>
             </div>
             {days <= 7 && (
-              <div style={{ marginTop: 10, padding: "8px 12px", background: T.red + "15", borderRadius: 8, fontSize: 12, color: T.red }}>
-                {days === 0 ? "🎉 Today is the day! Don't forget to make it special." : "⚡ Action needed — don't wait any longer"}
+              <div style={{ marginTop: 10, padding: "8px 12px", background: T.accentSoft, borderRadius: 8, fontSize: 13, color: T.blue, fontWeight: 500 }}>
+                {days === 0 ? "Today is the day. Make it special." : "Coming up soon. Plan something now."}
               </div>
             )}
           </div>
@@ -172,7 +174,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
             <div style={{ fontSize: 12, color: T.muted, marginBottom: 8 }}>Alert me X days before:</div>
             <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
               {[3, 7, 14, 30].map((d) => (
-                <button key={d} onClick={() => setNewEvent((n) => ({ ...n, daysBefore: d }))} style={{ flex: 1, background: newEvent.daysBefore === d ? T.accent : T.accentSoft, color: newEvent.daysBefore === d ? "#0d0d0d" : T.text, border: `1px solid ${newEvent.daysBefore === d ? T.accent : T.border}`, borderRadius: 10, padding: "10px 4px", fontSize: 13, fontWeight: "bold", cursor: "pointer", fontFamily: "Georgia, serif" }}>{d}d</button>
+                <button key={d} onClick={() => setNewEvent((n) => ({ ...n, daysBefore: d }))} style={{ flex: 1, background: newEvent.daysBefore === d ? T.accent : T.accentSoft, color: newEvent.daysBefore === d ? T.onAccent : T.text, border: `1px solid ${newEvent.daysBefore === d ? T.accent : T.border}`, borderRadius: 10, padding: "10px 4px", fontSize: 13, fontWeight: "bold", cursor: "pointer", fontFamily: T.font }}>{d}d</button>
               ))}
             </div>
             <button style={css.btn} onClick={addEvent}>Save Event</button>

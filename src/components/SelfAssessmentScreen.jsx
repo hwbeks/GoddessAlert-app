@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { supabase } from "../supabase";
 import { T, css } from "../theme";
+import Icon from "./Icon";
 
 const QUESTIONS = [
   {
     category: "attentiveness",
     label: "Attentiveness",
-    emoji: "👁️",
+    icon: "eye",
     question: "How often do you notice when something is bothering her — without her telling you?",
     options: [
       { value: 1, label: "Rarely" },
@@ -19,7 +20,7 @@ const QUESTIONS = [
   {
     category: "gestures",
     label: "Gestures",
-    emoji: "🎁",
+    icon: "gift",
     question: "How often do you do something small and unexpected to make her feel appreciated?",
     options: [
       { value: 1, label: "Rarely" },
@@ -32,7 +33,7 @@ const QUESTIONS = [
   {
     category: "presence",
     label: "Presence",
-    emoji: "📵",
+    icon: "phoneOff",
     question: "When you're together, how often are you fully present — phone down, mind here?",
     options: [
       { value: 1, label: "Rarely" },
@@ -45,7 +46,7 @@ const QUESTIONS = [
   {
     category: "awareness",
     label: "Awareness",
-    emoji: "🗓️",
+    icon: "calendar",
     question: "How well do you keep track of the important dates and moments in her life?",
     options: [
       { value: 1, label: "I often forget" },
@@ -58,7 +59,7 @@ const QUESTIONS = [
   {
     category: "priority",
     label: "Priority",
-    emoji: "⭐",
+    icon: "star",
     question: "How often does she feel like a genuine priority in your life — not just in theory?",
     options: [
       { value: 1, label: "Rarely" },
@@ -71,7 +72,7 @@ const QUESTIONS = [
   {
     category: "appreciation",
     label: "Appreciation",
-    emoji: "🙏",
+    icon: "heart",
     question: "How often do you express genuine appreciation for what she does — not just assume she knows?",
     options: [
       { value: 1, label: "Rarely" },
@@ -209,8 +210,8 @@ export default function SelfAssessmentScreen({ onDone, onSkip }) {
     return (
       <div style={{ ...css.page, justifyContent: "center" }}>
         <div style={{ textAlign: "center", marginBottom: 40 }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🪞</div>
-          <div style={{ fontSize: 22, color: T.accent, fontStyle: "italic", letterSpacing: 1, marginBottom: 12 }}>
+          <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}><Icon name="mirror" size={44} color={T.accent} /></div>
+          <div style={{ fontSize: 22, color: T.accent, letterSpacing: 1, marginBottom: 12 }}>
             Know yourself first
           </div>
           <div style={{ fontSize: 14, color: T.muted, lineHeight: 1.8, maxWidth: 320, margin: "0 auto" }}>
@@ -221,7 +222,7 @@ export default function SelfAssessmentScreen({ onDone, onSkip }) {
         <div style={{ marginBottom: 16 }}>
           {QUESTIONS.map((q, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
-              <div style={{ fontSize: 20, width: 32, textAlign: "center" }}>{q.emoji}</div>
+              <div style={{ width: 32, display: "flex", justifyContent: "center", color: T.blue }}><Icon name={q.icon} size={20} /></div>
               <div style={{ fontSize: 13, color: T.muted }}>{q.label}</div>
             </div>
           ))}
@@ -243,7 +244,7 @@ export default function SelfAssessmentScreen({ onDone, onSkip }) {
     return (
       <div style={{ ...css.page }}>
         <div style={{ padding: "32px 0 16px", textAlign: "center" }}>
-          <div style={{ fontSize: 13, color: T.muted, letterSpacing: 3, textTransform: "uppercase", marginBottom: 8 }}>Your results</div>
+          <div style={{ fontSize: 12, color: T.muted, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>Your results</div>
           <div style={{ fontSize: 48, color: T.accent, fontWeight: "bold", marginBottom: 4 }}>{percentage}%</div>
           <div style={{ fontSize: 13, color: T.muted }}>overall attentiveness score</div>
         </div>
@@ -257,7 +258,7 @@ export default function SelfAssessmentScreen({ onDone, onSkip }) {
               <div key={q.category} style={css.card}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontSize: 18 }}>{q.emoji}</span>
+                    <Icon name={q.icon} size={18} color={T.blue} />
                     <span style={{ fontSize: 13, color: T.text, fontWeight: "bold" }}>{q.label}</span>
                   </div>
                   <div style={{ fontSize: 13, color, fontWeight: "bold" }}>{val}/5</div>
@@ -299,7 +300,7 @@ export default function SelfAssessmentScreen({ onDone, onSkip }) {
         {step} of {totalQuestions} — {currentQuestion.label}
       </div>
 
-      <div style={{ fontSize: 32, marginBottom: 16 }}>{currentQuestion.emoji}</div>
+      <div style={{ marginBottom: 16, color: T.accent }}><Icon name={currentQuestion.icon} size={32} /></div>
 
       <div style={{ fontSize: 18, color: T.text, lineHeight: 1.6, marginBottom: 32, minHeight: 80 }}>
         {currentQuestion.question}
@@ -323,7 +324,7 @@ export default function SelfAssessmentScreen({ onDone, onSkip }) {
                 color: selected ? T.accent : T.text,
                 fontSize: 14,
                 cursor: "pointer",
-                fontFamily: "Georgia, serif",
+                fontFamily: T.font,
                 transition: "all 0.15s",
               }}
             >

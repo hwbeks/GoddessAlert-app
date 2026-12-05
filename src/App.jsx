@@ -7,6 +7,7 @@ import HealthTab from "./components/HealthTab";
 import HomeTab from "./components/HomeTab";
 import SelfAssessmentScreen from "./components/SelfAssessmentScreen";
 import ErrorBoundary from "./components/ErrorBoundary";
+import Icon from "./components/Icon";
 import { stripePromise, PRICES } from "./stripe";
 import { useState, useEffect } from "react";
 import { T, css } from "./theme";
@@ -35,15 +36,15 @@ function LoginScreen({ onNext }) {
   async function sendMagicLink() {
     if (!email) return;
     setLoading(true); setError("");
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: "https://app.goddessalert.com" } });
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
     if (error) { setError(error.message); setLoading(false); } else { setSent(true); setLoading(false); }
   }
 
   return (
     <div style={{ ...css.page, justifyContent: "center", gap: 0 }}>
       <div style={{ textAlign: "center", marginBottom: 48 }}>
-        <div style={{ fontSize: 11, color: T.muted, letterSpacing: 6, textTransform: "uppercase", marginBottom: 10 }}>welcome to</div>
-        <div style={{ fontSize: 42, color: T.accent, fontStyle: "italic", letterSpacing: 2 }}>GoddessAlert</div>
+        <div style={{ fontSize: 12, color: T.muted, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 10 }}>welcome to</div>
+        <div style={{ fontSize: 38, fontWeight: 700, color: T.accent, letterSpacing: -0.5 }}>GoddessAlert</div>
         <div style={{ fontSize: 13, color: T.muted, marginTop: 8, letterSpacing: 1 }}>She notices everything. Now, so do you.</div>
       </div>
       {!sent ? (<>
@@ -59,7 +60,7 @@ function LoginScreen({ onNext }) {
         </div>
       </>) : (
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 40, marginBottom: 16 }}>📬</div>
+          <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}><Icon name="mail" size={40} color={T.accent} /></div>
           <div style={{ fontSize: 18, color: T.accent, marginBottom: 8 }}>Check your inbox</div>
           <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 28 }}>We sent a magic link to<br /><span style={{ color: T.text }}>{email}</span><br />Click it to sign in — no password needed.</div>
           <button style={{ ...css.btnGhost, marginTop: 10 }} onClick={() => setSent(false)}>Use a different email</button>
@@ -143,10 +144,10 @@ function OnboardingScreen({ onDone, currentUser }) {
   }
 
   const steps = [
-    { emoji: "👋", title: "Let's set things up", subtitle: "Takes about 60 seconds. She'll never know.", field: (<><label style={css.label}>What's her name?</label><input style={css.input} placeholder="e.g. Emma" value={data.herName} onChange={(e) => setData((d) => ({ ...d, herName: e.target.value }))} /></>), canNext: data.herName.length > 0 },
-    { emoji: "🎂", title: `When is ${data.herName || "her"} birthday?`, subtitle: "We'll remind you well before it sneaks up on you.", field: (<><label style={css.label}>Her birthday</label><input style={css.input} type="date" value={data.herBirthday} onChange={(e) => setData((d) => ({ ...d, herBirthday: e.target.value }))} /></>), canNext: data.herBirthday.length > 0 },
-    { emoji: "💍", title: "Your anniversary?", subtitle: "The date she definitely remembers. Make sure you do too.", field: (<><label style={css.label}>Anniversary date</label><input style={css.input} type="date" value={data.anniversary} onChange={(e) => setData((d) => ({ ...d, anniversary: e.target.value }))} /><button style={{ ...css.btnGhost, marginBottom: 12 }} onClick={() => setStep((s) => s + 1)}>Skip for now</button></>), canNext: true },
-    { emoji: "⏰", title: "How early should we warn you?", subtitle: "You can change this per event later.", field: (<><label style={css.label}>Alert me this many days before</label><div style={{ display: "flex", gap: 10, marginBottom: 12 }}>{[3, 7, 14, 30].map((d) => (<button key={d} onClick={() => setData((x) => ({ ...x, alertDays: d }))} style={{ flex: 1, background: data.alertDays === d ? T.accent : T.accentSoft, color: data.alertDays === d ? "#0d0d0d" : T.text, border: `1px solid ${data.alertDays === d ? T.accent : T.border}`, borderRadius: 12, padding: "14px 4px", fontSize: 14, fontWeight: "bold", cursor: "pointer", fontFamily: "Georgia, serif" }}>{d}d</button>))}</div></>), canNext: true },
+    { icon: "wave", title: "Let's set things up", subtitle: "Takes about 60 seconds. She'll never know.", field: (<><label style={css.label}>What's her name?</label><input style={css.input} placeholder="e.g. Emma" value={data.herName} onChange={(e) => setData((d) => ({ ...d, herName: e.target.value }))} /></>), canNext: data.herName.length > 0 },
+    { icon: "cake", title: `When is ${data.herName || "her"} birthday?`, subtitle: "We'll remind you well before it sneaks up on you.", field: (<><label style={css.label}>Her birthday</label><input style={css.input} type="date" value={data.herBirthday} onChange={(e) => setData((d) => ({ ...d, herBirthday: e.target.value }))} /></>), canNext: data.herBirthday.length > 0 },
+    { icon: "ring", title: "Your anniversary?", subtitle: "The date she definitely remembers. Make sure you do too.", field: (<><label style={css.label}>Anniversary date</label><input style={css.input} type="date" value={data.anniversary} onChange={(e) => setData((d) => ({ ...d, anniversary: e.target.value }))} /><button style={{ ...css.btnGhost, marginBottom: 12 }} onClick={() => setStep((s) => s + 1)}>Skip for now</button></>), canNext: true },
+    { icon: "clock", title: "How early should we warn you?", subtitle: "You can change this per event later.", field: (<><label style={css.label}>Alert me this many days before</label><div style={{ display: "flex", gap: 10, marginBottom: 12 }}>{[3, 7, 14, 30].map((d) => (<button key={d} onClick={() => setData((x) => ({ ...x, alertDays: d }))} style={{ flex: 1, background: data.alertDays === d ? T.accent : T.accentSoft, color: data.alertDays === d ? T.onAccent : T.text, border: `1px solid ${data.alertDays === d ? T.accent : T.border}`, borderRadius: 12, padding: "14px 4px", fontSize: 14, fontWeight: "bold", cursor: "pointer", fontFamily: T.font }}>{d}d</button>))}</div></>), canNext: true },
   ];
 
   const current = steps[step];
@@ -158,7 +159,7 @@ function OnboardingScreen({ onDone, currentUser }) {
         {steps.map((_, i) => (<div key={i} style={{ width: i === step ? 24 : 8, height: 8, borderRadius: 4, background: i <= step ? T.accent : T.border, transition: "all 0.3s ease" }} />))}
       </div>
       <div style={{ textAlign: "center", marginBottom: 32 }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>{current.emoji}</div>
+        <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}><Icon name={current.icon} size={44} color={T.accent} /></div>
         <div style={{ fontSize: 22, fontWeight: "bold", color: T.text, marginBottom: 8 }}>{current.title}</div>
         <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.6 }}>{current.subtitle}</div>
       </div>
@@ -175,20 +176,20 @@ function OnboardingScreen({ onDone, currentUser }) {
 function SubscriptionBanner({ subscription, onUpgrade }) {
   const upgradeButtons = (
     <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-      <button onClick={() => onUpgrade("monthly")} style={{ flex: 1, background: T.accent, color: "#0d0d0d", border: "none", borderRadius: 20, padding: "8px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: "Georgia, serif" }}>€4.99/month</button>
-      <button onClick={() => onUpgrade("yearly")} style={{ flex: 1, background: "transparent", color: T.accent, border: `1px solid ${T.accent}`, borderRadius: 20, padding: "8px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: "Georgia, serif" }}>€29.99/year</button>
+      <button onClick={() => onUpgrade("monthly")} style={{ flex: 1, background: T.accent, color: T.onAccent, border: "none", borderRadius: 20, padding: "8px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: T.font }}>€4.99/month</button>
+      <button onClick={() => onUpgrade("yearly")} style={{ flex: 1, background: "transparent", color: T.accent, border: `1px solid ${T.accent}`, borderRadius: 20, padding: "8px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: T.font }}>€29.99/year</button>
     </div>
   );
 
   if (!subscription) {
     return (
       <div style={{ padding: "0 24px 8px" }}>
-        <div style={{ background: "linear-gradient(135deg, #1a1200, #0d0d0d)", border: `1px solid ${T.premium}`, borderRadius: 16, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ background: T.accentSoft, border: `1px solid ${T.premium}`, borderRadius: 16, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: "bold", color: T.premium }}>Premium Trial Active</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>7 days remaining{upgradeButtons}</div>
           </div>
-          <div style={{ background: T.premium, color: "#0d0d0d", fontSize: 10, fontWeight: "bold", padding: "4px 10px", borderRadius: 20, letterSpacing: 1, textTransform: "uppercase" }}>7-day trial</div>
+          <div style={{ background: T.premium, color: T.onAccent, fontSize: 10, fontWeight: "bold", padding: "4px 10px", borderRadius: 20, letterSpacing: 1, textTransform: "uppercase" }}>7-day trial</div>
         </div>
       </div>
     );
@@ -201,12 +202,12 @@ function SubscriptionBanner({ subscription, onUpgrade }) {
     const daysLeft = daysUntilDate(trial_end);
     return (
       <div style={{ padding: "0 24px 8px" }}>
-        <div style={{ background: "linear-gradient(135deg, #1a1200, #0d0d0d)", border: `1px solid ${T.premium}`, borderRadius: 16, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ background: T.accentSoft, border: `1px solid ${T.premium}`, borderRadius: 16, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: "bold", color: T.premium }}>Premium Trial Active</div>
             <div style={{ fontSize: 11, color: T.muted, marginTop: 2 }}>{daysLeft === 0 ? "Last day of your trial" : `${daysLeft} day${daysLeft === 1 ? "" : "s"} remaining`}{upgradeButtons}</div>
           </div>
-          <div style={{ background: T.premium, color: "#0d0d0d", fontSize: 10, fontWeight: "bold", padding: "4px 10px", borderRadius: 20, letterSpacing: 1, textTransform: "uppercase" }}>trial</div>
+          <div style={{ background: T.premium, color: T.onAccent, fontSize: 10, fontWeight: "bold", padding: "4px 10px", borderRadius: 20, letterSpacing: 1, textTransform: "uppercase" }}>trial</div>
         </div>
       </div>
     );
@@ -215,8 +216,8 @@ function SubscriptionBanner({ subscription, onUpgrade }) {
   if (status === "past_due") {
     return (
       <div style={{ padding: "0 24px 8px" }}>
-        <div style={{ background: "#1a0000", border: `1px solid ${T.red}`, borderRadius: 16, padding: "14px 18px" }}>
-          <div style={{ fontSize: 13, fontWeight: "bold", color: T.red, marginBottom: 4 }}>⚠️ Payment failed</div>
+        <div style={{ background: "#FDECEA", border: `1px solid ${T.red}`, borderRadius: 16, padding: "14px 18px" }}>
+          <div style={{ fontSize: 13, fontWeight: "bold", color: T.red, marginBottom: 4 }}><Icon name="alert" size={16} style={{ marginRight: 6, marginTop: -2 }} />Payment failed</div>
           <div style={{ fontSize: 11, color: T.muted, lineHeight: 1.6 }}>Your payment could not be processed. Please update your payment details to keep your access.</div>
         </div>
       </div>
@@ -244,9 +245,9 @@ function SubscriptionBanner({ subscription, onUpgrade }) {
 function NoAccessScreen({ onUpgrade }) {
   return (
     <div style={{ ...css.page, justifyContent: "center", textAlign: "center" }}>
-      <div style={{ fontSize: 48, marginBottom: 24 }}>🔒</div>
-      <div style={{ fontSize: 22, color: T.accent, fontStyle: "italic", marginBottom: 12 }}>Your trial has expired</div>
-      <div style={{ fontSize: 14, color: T.muted, lineHeight: 1.8, marginBottom: 32 }}>Upgrade to Premium to keep using your tips, reminders, and relationship health score.</div>
+      <div style={{ marginBottom: 24, display: "flex", justifyContent: "center" }}><Icon name="lock" size={44} color={T.accent} /></div>
+      <div style={{ fontSize: 22, color: T.accent, marginBottom: 12 }}>Your trial has expired</div>
+      <div style={{ fontSize: 14, color: T.muted, lineHeight: 1.8, marginBottom: 32 }}>Upgrade to Premium to keep using your ideas, reminders, and attention score.</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
         <button onClick={() => onUpgrade("monthly")} style={css.btn}>€4.99 per month</button>
         <button onClick={() => onUpgrade("yearly")} style={{ ...css.btn, background: "transparent", color: T.accent, border: `1px solid ${T.accent}` }}>€29.99 per year — best value</button>
@@ -286,9 +287,9 @@ function MainApp({ partnerData }) {
   const [showRatingThanks, setShowRatingThanks] = useState(false);
   const [weeklyRating, setWeeklyRating] = useState(null);
   const [scorePercentages, setScorePercentages] = useState({ reminders: 0, gestures: 0, checkins: 0 });
-  const [notifyEmail, setNotifyEmail] = useState(true);
+  const [notifyEmail, setNotifyEmail] = useState(false);
   const [notifyPush, setNotifyPush] = useState(false);
-  const [notifyDay, setNotifyDay] = useState("monday");
+  const [notifyDay, setNotifyDay] = useState("mon");
   const [notifyTime, setNotifyTime] = useState("09:00");
   const [notifyTipEmail, setNotifyTipEmail] = useState(false);
   const [prefSaved, setPrefSaved] = useState(false);
@@ -489,9 +490,9 @@ function MainApp({ partnerData }) {
       if (!user) return;
       const { data } = await supabase.from("user_preferences").select("*").eq("user_id", user.id).maybeSingle();
       if (data) {
-        setNotifyEmail(data.notify_email ?? true);
+        setNotifyEmail(data.notify_email ?? false);
         setNotifyPush(data.notify_push ?? false);
-        setNotifyDay(data.notify_day ?? "monday");
+        setNotifyDay(data.notify_day ?? "mon");
         setNotifyTime(data.notify_time ?? "09:00");
         setNotifyTipEmail(data.notify_tip_email ?? false);
       }
@@ -727,11 +728,11 @@ function MainApp({ partnerData }) {
       {/* Header */}
       <div style={{ padding: "32px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
-          <div style={{ fontSize: 22, color: T.accent, fontStyle: "italic", letterSpacing: 1 }}>GoddessAlert</div>
+          <div style={{ fontSize: 22, fontWeight: 700, color: T.accent, letterSpacing: -0.3 }}>GoddessAlert</div>
           <div style={{ fontSize: 11, color: T.muted, letterSpacing: 2, textTransform: "uppercase", marginTop: 2 }}>for attentive men</div>
           {streak > 1 && (
             <div style={{ fontSize: 11, color: T.accent, marginTop: 4 }}>
-              🔥 {streak} {streak === 1 ? "day" : "days"} in a row
+              <Icon name="flame" size={14} style={{ marginRight: 4, marginTop: -2 }} />{streak} {streak === 1 ? "day" : "days"} in a row
             </div>
           )}
         </div>
@@ -742,7 +743,7 @@ function MainApp({ partnerData }) {
           </div>
         ) : (
           <div style={{ width: 56, height: 56, borderRadius: "50%", border: `3px solid ${T.border}`, background: T.accentSoft, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ fontSize: 22 }}>🔒</div>
+            <Icon name="lock" size={22} color={T.muted} />
           </div>
         )}
       </div>
@@ -845,16 +846,16 @@ function MainApp({ partnerData }) {
 
       {/* Bottom Nav */}
       <div style={css.nav}>
-        {[{ id: "home", icon: "🏠", label: "Home" }, { id: "events", icon: "📅", label: "Events" }, { id: "reminders", icon: "⏰", label: "To-do" }, { id: "score", icon: "💪", label: "Health" }, { id: "settings", icon: "⚙️", label: "Settings" }].map((n) => (
-          <div key={n.id} onClick={() => setTab(n.id)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer", opacity: tab === n.id ? 1 : 0.4 }}>
-            <div style={{ fontSize: 20 }}>{n.icon}</div>
-            <div style={{ fontSize: 10, color: tab === n.id ? T.accent : T.muted, letterSpacing: 1, textTransform: "uppercase" }}>{n.label}</div>
-          </div>
+        {[{ id: "home", icon: "home", label: "Home" }, { id: "events", icon: "calendar", label: "Dates" }, { id: "reminders", icon: "checklist", label: "To-do" }, { id: "score", icon: "chart", label: "Progress" }, { id: "settings", icon: "settings", label: "Settings" }].map((n) => (
+          <button key={n.id} onClick={() => setTab(n.id)} aria-current={tab === n.id ? "page" : undefined} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, cursor: "pointer", background: "none", border: "none", padding: "2px 6px", minWidth: 56, fontFamily: T.font, color: tab === n.id ? T.accent : T.faint }}>
+            <Icon name={n.icon} size={22} />
+            <div style={{ fontSize: 11, fontWeight: tab === n.id ? 600 : 500 }}>{n.label}</div>
+          </button>
         ))}
       </div>
 
       {nudgeMessage && (
-        <div style={{ position: "fixed", bottom: 140, left: "50%", transform: "translateX(-50%)", background: T.card, border: `1px solid ${T.accent}`, borderRadius: 16, padding: "14px 20px", fontSize: 13, color: T.accent, fontStyle: "italic", textAlign: "center", zIndex: 300, maxWidth: 320, boxShadow: "0 4px 24px #00000066" }}>
+        <div style={{ position: "fixed", bottom: 140, left: "50%", transform: "translateX(-50%)", background: T.card, border: `1px solid ${T.accent}`, borderRadius: 16, padding: "14px 20px", fontSize: 13, color: T.accent, textAlign: "center", zIndex: 300, maxWidth: 320, boxShadow: "0 4px 24px rgba(15, 30, 58, 0.18)" }}>
           {nudgeMessage}
         </div>
       )}
@@ -867,7 +868,7 @@ function MainApp({ partnerData }) {
             <input style={css.input} placeholder="Event name (e.g. Her work promotion)" value={newEvent.name} onChange={(e) => setNewEvent((n) => ({ ...n, name: e.target.value }))} />
             <input style={css.input} type="date" value={newEvent.date} onChange={(e) => setNewEvent((n) => ({ ...n, date: e.target.value }))} />
             <div style={{ fontSize: 12, color: T.muted, marginBottom: 8 }}>Alert me X days before:</div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>{[3, 7, 14, 30].map((d) => (<button key={d} onClick={() => setNewEvent((n) => ({ ...n, daysBefore: d }))} style={{ flex: 1, background: newEvent.daysBefore === d ? T.accent : T.accentSoft, color: newEvent.daysBefore === d ? "#0d0d0d" : T.text, border: `1px solid ${newEvent.daysBefore === d ? T.accent : T.border}`, borderRadius: 10, padding: "10px 4px", fontSize: 13, fontWeight: "bold", cursor: "pointer", fontFamily: "Georgia, serif" }}>{d}d</button>))}</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>{[3, 7, 14, 30].map((d) => (<button key={d} onClick={() => setNewEvent((n) => ({ ...n, daysBefore: d }))} style={{ flex: 1, background: newEvent.daysBefore === d ? T.accent : T.accentSoft, color: newEvent.daysBefore === d ? T.onAccent : T.text, border: `1px solid ${newEvent.daysBefore === d ? T.accent : T.border}`, borderRadius: 10, padding: "10px 4px", fontSize: 13, fontWeight: "bold", cursor: "pointer", fontFamily: T.font }}>{d}d</button>))}</div>
             <button style={css.btn} onClick={addEvent}>Save Event</button>
             <button style={{ ...css.btnGhost, marginTop: 10 }} onClick={() => setShowAddModal(false)}>Cancel</button>
           </div>
@@ -886,7 +887,7 @@ function MainApp({ partnerData }) {
               <div style={{ flex: 1 }}><label style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" }}>Time</label><input style={{ ...css.input, marginBottom: 12 }} type="time" value={newReminder.time} onChange={(e) => setNewReminder((r) => ({ ...r, time: e.target.value }))} /></div>
             </div>
             <label style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 8, display: "block" }}>Repeat</label>
-            <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>{["never", "daily", "weekly", "monthly"].map((opt) => (<button key={opt} onClick={() => setNewReminder((r) => ({ ...r, repeat: opt }))} style={{ flex: 1, background: newReminder.repeat === opt ? T.accent : T.accentSoft, color: newReminder.repeat === opt ? "#0d0d0d" : T.text, border: `1px solid ${newReminder.repeat === opt ? T.accent : T.border}`, borderRadius: 10, padding: "9px 4px", fontSize: 11, fontWeight: "bold", cursor: "pointer", fontFamily: "Georgia, serif", textTransform: "capitalize" }}>{opt}</button>))}</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>{["never", "daily", "weekly", "monthly"].map((opt) => (<button key={opt} onClick={() => setNewReminder((r) => ({ ...r, repeat: opt }))} style={{ flex: 1, background: newReminder.repeat === opt ? T.accent : T.accentSoft, color: newReminder.repeat === opt ? T.onAccent : T.text, border: `1px solid ${newReminder.repeat === opt ? T.accent : T.border}`, borderRadius: 10, padding: "9px 4px", fontSize: 11, fontWeight: "bold", cursor: "pointer", fontFamily: T.font, textTransform: "capitalize" }}>{opt}</button>))}</div>
             <button style={{ ...css.btn, opacity: newReminder.title && newReminder.date && newReminder.time ? 1 : 0.4 }} onClick={addReminder}>Save Reminder</button>
             <button style={{ ...css.btnGhost, marginTop: 10 }} onClick={() => setShowAddReminder(false)}>Cancel</button>
           </div>
@@ -896,11 +897,11 @@ function MainApp({ partnerData }) {
       {showScoreModal && (
         <div style={css.modal} onClick={() => setShowScoreModal(false)}>
           <div style={css.modalBox} onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontSize: 20, fontWeight: "bold", color: scoreColor, marginBottom: 4 }}>Your Score: {healthScore}</div>
+            <div style={{ fontSize: 20, fontWeight: "bold", color: scoreColor, marginBottom: 4 }}>Your attention score: {healthScore}</div>
             <div style={{ fontSize: 12, color: scoreColor, marginBottom: 12, letterSpacing: 1, textTransform: "uppercase" }}>{scoreZone}</div>
             <div style={{ fontSize: 13, color: T.muted, marginBottom: 16, lineHeight: 1.6 }}>Your score rises when you complete reminders, act consistently, and check in weekly. It drops when you go quiet.</div>
-            <div style={{ fontSize: 14, color: T.text, fontStyle: "italic", lineHeight: 1.7 }}>
-              {healthScore >= 85 ? "🔥 She feels the difference. You're doing great." : healthScore >= 70 ? "💛 You're on track. Stay consistent." : healthScore >= 50 ? "⚡ Building momentum. Small actions add up." : "🌱 Room to grow. Start with today."}
+            <div style={{ fontSize: 14, color: T.text, lineHeight: 1.7 }}>
+              {healthScore >= 85 ? "She feels the difference. You're doing great." : healthScore >= 70 ? "You're on track. Stay consistent." : healthScore >= 50 ? "Building momentum. Small actions add up." : "Room to grow. Start with today."}
             </div>
             <button style={{ ...css.btn, marginTop: 20 }} onClick={() => setShowScoreModal(false)}>Got it</button>
           </div>
@@ -911,7 +912,7 @@ function MainApp({ partnerData }) {
         <div style={css.modal} onClick={() => !deleteLoading && setShowDeleteModal(false)}>
           <div style={css.modalBox} onClick={(e) => e.stopPropagation()}>
             <div style={{ textAlign: "center", marginBottom: 20 }}>
-              <div style={{ fontSize: 36, marginBottom: 12 }}>🗑️</div>
+              <div style={{ marginBottom: 12, display: "flex", justifyContent: "center" }}><Icon name="trash" size={36} color={T.red} /></div>
               <div style={{ fontSize: 20, fontWeight: "bold", color: T.red, marginBottom: 8 }}>Delete my account</div>
               <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.7 }}>This will permanently delete all your data — events, reminders, check-ins, and your account. This cannot be undone.</div>
             </div>
