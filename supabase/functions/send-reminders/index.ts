@@ -251,7 +251,9 @@ serve(async (req) => {
       hour12: false,
     }).slice(0, 5);
 
-    if (pref.notify_day !== localDay) continue;
+    // notify_day staat als "mon" (app) maar soms als "monday" (oude standaardwaarde):
+    // vergelijk daarom op de eerste drie letters.
+    if (String(pref.notify_day || "").trim().toLowerCase().slice(0, 3) !== localDay) continue;
     if (pref.notify_time !== localTime) continue;
 
     const { data: userData } = await supabase.auth.admin.getUserById(pref.user_id);

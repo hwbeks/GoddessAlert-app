@@ -218,7 +218,7 @@ create table public.user_preferences (
   user_id uuid,
   notify_email boolean default true,
   notify_push boolean default false,
-  notify_day text default 'monday'::text,
+  notify_day text default 'mon'::text,
   notify_time text default '09:00'::text,
   created_at timestamp with time zone default now(),
   updated_at timestamp with time zone default now(),
