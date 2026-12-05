@@ -113,6 +113,7 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 - Onboarding: een duidelijke keuze voor de weekmails (standaard uit), met de vermelding dat mails "GoddessAlert" in het onderwerp hebben.
 - Discrete onderwerpregels en optioneel een neutrale afzendernaam (nu o.a. *"Does she know you remembered? — GoddessAlert"*).
 - Duimpjes-tellerregels uit `App.jsx` halen (zie tips hierboven).
+- **The Code: geen tab, geen paasei (besluit founder 2026-12-05).** Een tip of challenge kan een Romeins cijfer (I–VII, Source Serif) tonen dat naar dat principe in The Code linkt; zo ontdekt de gebruiker The Code via wat hij al doet. **Optioneel:** niet elke tip hoeft bij een principe te horen; zonder koppeling toont de tip geen cijfer, en dat is prima. Alle zeven blijven te lezen via een vaste, rustige plek op Progress. Tabbalk: Home · Dates · Her · Progress · Settings (ontwerp-canvas bijgewerkt). Datamodel: `tips.code_principle` (1–7 of leeg). Tot release 2 blijft het bestaande linkje onderaan Settings/Progress staan.
 
 **Bewust uitgesteld tot de relaunch:** lekwachtwoord-bescherming (alleen op Pro) en strengere wachtwoordeisen, omdat bestaande gebruikers anders mogelijk hun wachtwoord moeten wijzigen. De Advisor blijft dit tot die tijd melden.
 
