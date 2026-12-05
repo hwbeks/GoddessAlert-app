@@ -1,0 +1,15 @@
+# Supabase-configuratie voor GoddessAlert (project bcsyjkbhimsvbzufczyu).
+# Alleen wat afwijkt van de standaard staat hier.
+
+project_id = "GoddessAlert-app"
+
+# bright-worker ontvangt de Stripe-webhook, die geen Supabase-JWT meestuurt.
+# De functie controleert zelf de Stripe-handtekening en, voor app-acties, de inlogsessie.
+# Zonder deze regel zet een deploy verify_jwt aan en weigert Supabase de webhook.
+[functions.bright-worker]
+verify_jwt = false
+
+# send-reminders wordt aangeroepen door de Vercel-cron met een gedeeld geheim
+# (CRON_SECRET), niet met een Supabase-JWT. De functie controleert dat geheim zelf.
+[functions.send-reminders]
+verify_jwt = false
