@@ -6,6 +6,12 @@
 - **Tokens zijn verwijderd** uit de cron-jobs. Zet nooit sleutels of tokens in dit bestand.
 - Opgehaald via de systeemcatalogus met alleen-lezen-queries, omdat `supabase db dump` Docker nodig heeft. Dat staat niet op deze Mac.
 
+## Handmatige wijzigingen (`changes/`)
+
+Zolang er geen migraties zijn, staat elke wijziging die met de hand in de live database is uitgevoerd als SQL-bestand in `changes/` (datum + onderwerp), met uitleg waarom. Die bestanden worden niet automatisch uitgevoerd. Ze worden onderdeel van de basismigratie zodra die er is. Na elke wijziging: `public.sql` opnieuw maken (zie onder).
+
+Eerdere wijzigingen van 2026-12-05 die niet in `changes/` staan (de cron-jobs naar Vault, standaardwaarde `notify_day`) zijn zichtbaar in de git-geschiedenis van `public.sql`.
+
 ## Volgende stap: echte migraties
 
 Het doel is dat elke schemawijziging als migratie in `supabase/migrations/` staat. Daarvoor is nodig:

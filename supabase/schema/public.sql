@@ -328,47 +328,21 @@ create policy "Users can only see own data" on public.users as permissive for al
 -- Functies (public)
 -- ======================================================================
 
-CREATE OR REPLACE FUNCTION public.anonymize_old_usage_data()
+CREATE OR REPLACE FUNCTION public.apply_retention_policy()
  RETURNS void
  LANGUAGE plpgsql
+ SET search_path TO ''
 AS $function$
+declare
+  grens timestamptz := now() - interval '2 years';
 begin
-  update health_scores
-  set user_id = '00000000-0000-0000-0000-000000000000'
-  where recorded_at < now() - interval '2 years'
-  and user_id != '00000000-0000-0000-0000-000000000000';
-
-  update tip_ratings
-  set user_id = '00000000-0000-0000-0000-000000000000'
-  where created_at < now() - interval '2 years'
-  and user_id != '00000000-0000-0000-0000-000000000000';
-
-  delete from seen_tips
-  where seen_at < now() - interval '2 years';
-end;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION public.cleanup_deleted_accounts()
- RETURNS void
- LANGUAGE plpgsql
-AS $function$
-begin
-  delete from users
-  where id not in (select id from auth.users)
-  and created_at < now() - interval '30 days';
-end;
-$function$
-;
-
-CREATE OR REPLACE FUNCTION public.cleanup_old_data()
- RETURNS void
- LANGUAGE plpgsql
-AS $function$
-begin
-  delete from reminders
-  where done = true
-  and completed_at < now() - interval '2 years';
+  delete from public.health_scores where recorded_at < grens;
+  delete from public.tip_ratings   where created_at  < grens;
+  delete from public.seen_tips     where seen_at     < grens;
+  -- Afgeronde reminders; send-reminders vult completed_at niet, val dan terug op de datum.
+  delete from public.reminders
+   where done
+     and coalesce(completed_at, "date"::timestamptz) < grens;
 end;
 $function$
 ;
@@ -416,15 +390,6 @@ $function$
 -- pg_cron-jobs (tokens verwijderd)
 -- ======================================================================
 
--- job 2: actief
-select cron.schedule('cleanup-deleted-accounts', '0 3 * * *', $job$select cleanup_deleted_accounts()$job$);
-
--- job 3: actief
-select cron.schedule('anonymize-old-usage-data', '0 3 * * *', $job$select anonymize_old_usage_data()$job$);
-
--- job 4: actief
-select cron.schedule('cleanup-old-data', '0 3 * * *', $job$select cleanup_old_data()$job$);
-
 -- job 7: actief
 select cron.schedule('send-stats-twice-daily', '0 9,21 * * *', $job$
   select net.http_post(
@@ -454,3 +419,6 @@ select cron.schedule('send-onboarding-daily', '0 9 * * *', $job$
     body := '{}'::jsonb
   );
 $job$);
+
+-- job 10: actief
+select cron.schedule('apply-retention-policy', '0 3 * * *', $job$select public.apply_retention_policy()$job$);
