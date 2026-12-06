@@ -2,6 +2,10 @@
 // 2026-12-05: gebruiker komt uit het inlogtoken in plaats van uit de body (eerder kon
 // iedereen met de anon key de gegevens van een ander opvragen en diens seen_tips
 // wissen); submitted_by gaat niet meer mee naar de client. Logica verder ongewijzigd.
+// 2026-12-06: "vandaag al gedaan" (seenToday) klopte niet. Bij een tip van de dag stond het
+// vast op false, en elders telde alleen seen_tips.seen_at, dat de app niet bijwerkt als de
+// tip al eens eerder was gezien (geen UPDATE-policy). Nu: een beoordeling of gezien-regel van
+// vandaag, in de tijdzone van de gebruiker. Duimpjes omlaag ook uit tip_ratings.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient } from "../_shared/admin-client.ts";
@@ -11,6 +15,28 @@ import { getSessionUser } from "../_shared/user-auth.ts";
 // Alle tipkolommen behalve submitted_by (gebruikers-id van de inzender; niet naar de client).
 const TIP_COLUMNS =
   "id, content, category, source, status, thumbs_up, thumbs_down, score, language, created_at, category_tag, difficulty, context_tag, tip_type";
+
+// Datum (JJJJ-MM-DD) van een tijdstip in de tijdzone van de gebruiker.
+function localDate(when: Date | string, timeZone: string): string {
+  try {
+    return new Date(when).toLocaleDateString("en-CA", { timeZone });
+  } catch {
+    return new Date(when).toLocaleDateString("en-CA", { timeZone: "Europe/Amsterdam" });
+  }
+}
+
+// Heeft de gebruiker vandaag (eigen tijdzone) een tip afgerond? Afronden = beoordelen;
+// een gezien-regel van vandaag telt ook mee. Ruim venster ophalen, dan per dag vergelijken.
+async function doneToday(supabase: any, userId: string, timeZone: string): Promise<boolean> {
+  const since = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  const today = localDate(new Date(), timeZone);
+  const [{ data: ratings }, { data: seen }] = await Promise.all([
+    supabase.from("tip_ratings").select("created_at").eq("user_id", userId).gte("created_at", since),
+    supabase.from("seen_tips").select("seen_at").eq("user_id", userId).gte("seen_at", since),
+  ]);
+  return (ratings || []).some((r: any) => localDate(r.created_at, timeZone) === today) ||
+    (seen || []).some((r: any) => localDate(r.seen_at, timeZone) === today);
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,9 +63,12 @@ serve(async (req) => {
 
   const { data: userPref } = await supabase
     .from("user_preferences")
-    .select("daily_tip_id, daily_tip_date")
+    .select("daily_tip_id, daily_tip_date, timezone")
     .eq("user_id", userId)
     .maybeSingle();
+
+  const timeZone = userPref?.timezone || "Europe/Amsterdam";
+  const seenToday = await doneToday(supabase, userId, timeZone);
 
   if (userPref?.daily_tip_id && userPref?.daily_tip_date === today) {
     const { data: dailyTip } = await supabase
@@ -59,7 +88,7 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           tips: [dailyTip, ...(otherTips || [])],
-          seenToday: false,
+          seenToday,
           dailyTipFromEmail: true,
           maxDifficulty: 1,
           weakestCategory: null,
@@ -104,7 +133,15 @@ serve(async (req) => {
     .eq("user_id", userId);
 
   const seenIds = new Set((seenData || []).map((s) => s.tip_id));
-  const downIds = new Set((seenData || []).filter((s) => s.rating === "down").map((s) => s.tip_id));
+  const { data: downRatings } = await supabase
+    .from("tip_ratings")
+    .select("tip_id")
+    .eq("user_id", userId)
+    .eq("rating", "down");
+  const downIds = new Set([
+    ...(seenData || []).filter((s) => s.rating === "down").map((s) => s.tip_id),
+    ...(downRatings || []).map((r) => r.tip_id),
+  ]);
 
   // ── 4. ALLE ACTIEVE TIPS OPHALEN ────────────────────────────
   const { data: allTips } = await supabase
@@ -174,21 +211,14 @@ serve(async (req) => {
     sortedTips = unseenTips.sort(() => Math.random() - 0.5);
   }
 
-  // ── 7. VANDAAG AL GEZIEN? ────────────────────────────────────
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-
-  const { data: seenToday } = await supabase
-    .from("seen_tips")
-    .select("id")
-    .eq("user_id", userId)
-    .gte("seen_at", todayStart.toISOString());
+  // ── 7. VANDAAG AL GEDAAN? ────────────────────────────────────
+  // Bepaald bovenaan (seenToday), in de tijdzone van de gebruiker.
 
   // ── 8. RESPONSE ──────────────────────────────────────────────
   return new Response(
     JSON.stringify({
       tips: sortedTips,
-      seenToday: (seenToday?.length || 0) > 0,
+      seenToday,
       maxDifficulty,
       weakestCategory: categoryScores[0]?.category || null,
     }),
