@@ -133,18 +133,19 @@ Leidend voor de volgorde van het werk. Redenering achter Capacitor/IAP: `../CLAU
 **Fase 0 — backend op orde.** ✅ Klaar 2026-12-05 (zie Security): functies beveiligd, `anon` zonder rechten, dataminimalisatie, migraties.
 
 **Fase 1 — nieuwe stijl afronden en live (web).** Volgende stap.
-- Ontwerp afmaken op `nieuwe-stijl`; mee te nemen: zie "Mee te nemen in het herontwerp" hierboven.
-- Vóór samenvoegen: `nieuwe-stijl` bovenop `main` zetten (bevat de supabase-commits nog onder andere hashes).
+- Het ontwerpwerk staat op branch `release-1` (de oude map `GoddessAlert-app` op `nieuwe-stijl` is alleen nog reservekopie). Mee te nemen: zie "Mee te nemen in het herontwerp" hierboven.
+- Vóór samenvoegen: `release-1` bovenop `main` zetten (bevat de mailcommits nog onder andere hashes; die vallen bij het rebasen weg).
 - De sleutelwissel gaat los van deze fase en eerder live, vanwege de deadline van eind 2026 (zie "Sleutelwissel" onder Security).
 
 **Fase 2 — fundament voor de relaunch.**
 - Supabase Pro (geen auto-pauze, dagelijkse back-ups) en daarna lekwachtwoord-bescherming aan.
 - `send-reminders` efficiënter (zie Openstaand).
+- **Inloggen met een 6-cijferige e-mailcode (Supabase OTP) in plaats van een magic link** (besluit founder 2026-12-06). Reden: de link opent in de standaardbrowser of de browser van de mailapp (bij de founder: iPhone, link opent in Safari). Wie de app daarna in een andere browser of vanaf het beginscherm opent, is niet ingelogd en moet steeds een nieuwe link aanvragen. Een code typt de gebruiker in het scherm waar hij al is. Ook discreter (geen link naar goddessalert.com in de mail). Werk: inlogscherm (`signInWithOtp` + `verifyOtp`) en het mailsjabloon in Supabase Auth (`{{ .Token }}`). Geldt meteen ook voor de app in fase 3.
 - AVG-documentatie (founder): privacyverklaring, verwerkingsregister, verwerkersovereenkomsten (Supabase, Resend, Vercel, Stripe, RevenueCat). Claude levert de technische kant (welke gegevens waar, bewaartermijnen).
 
 **Fase 3 — inpakken met Capacitor.**
 - iOS- en Android-project rond dezelfde React-code, geen herschrijving.
-- Inloggen: magic link opent de browser, niet de app. Advies: 6-cijferige e-mailcode in de app (Supabase OTP), eenvoudiger en discreter dan app-links.
+- Inloggen: met de e-mailcode uit fase 2 is er geen app-link (deep link) nodig.
 - Account verwijderen in de app is verplicht bij Apple: `bright-worker` `delete-account` eerst echt testen.
 
 **Fase 4 — pushmeldingen.**
