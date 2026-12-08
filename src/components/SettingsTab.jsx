@@ -271,6 +271,19 @@ export default function SettingsTab({
         </button>
       </div>
 
+      {/* --- Account --- */}
+      <div style={{ ...css.sectionTitle, marginTop: 24 }}>Account</div>
+      <div style={css.card}>
+        <div style={{ fontSize: 11, color: T.muted, marginBottom: 4 }}>Signed in as</div>
+        <div style={{ fontSize: 14, color: T.text, marginBottom: 14, wordBreak: "break-all" }}>{currentUser?.email}</div>
+        <button
+          onClick={() => supabase.auth.signOut()}
+          style={{ ...css.btnGhost, fontSize: 13 }}
+        >
+          Log out
+        </button>
+      </div>
+
       {/* --- Legal --- */}
       <div style={{ ...css.sectionTitle, marginTop: 24 }}>Legal</div>
       <div style={css.card}>
