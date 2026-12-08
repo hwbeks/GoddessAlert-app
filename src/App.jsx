@@ -78,6 +78,7 @@ function OnboardingScreen({ onDone, currentUser }) {
   const [saving, setSaving] = useState(false);
 
   async function saveAndContinue() {
+    if (saving) return; // voorkomt dubbel opslaan en meerdere welkomstmails bij herhaald tikken
     setSaving(true);
     let user = currentUser;
     if (!user) {
@@ -139,9 +140,8 @@ function OnboardingScreen({ onDone, currentUser }) {
         });
       }
     }
-    try {
-      await supabase.functions.invoke("send-welcome");
-    } catch (_) {}
+    // Niet wachten op de welkomstmail: de gebruiker hoeft niet op Resend te wachten.
+    supabase.functions.invoke("send-welcome").catch(() => {});
 
     setSaving(false);
     onDone(data);
@@ -182,7 +182,7 @@ function OnboardingScreen({ onDone, currentUser }) {
         <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.6 }}>{current.subtitle}</div>
       </div>
       {current.field}
-      <button style={{ ...css.btn, opacity: current.canNext && !saving ? 1 : 0.4 }} onClick={() => current.canNext && (isLast ? saveAndContinue() : setStep((s) => s + 1))}>
+      <button disabled={saving} style={{ ...css.btn, opacity: current.canNext && !saving ? 1 : 0.4, cursor: saving ? "wait" : "pointer" }} onClick={() => current.canNext && !saving && (isLast ? saveAndContinue() : setStep((s) => s + 1))}>
         {saving ? "Saving..." : isLast ? "Let's go →" : "Continue →"}
       </button>
     </div>
