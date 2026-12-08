@@ -283,13 +283,20 @@ serve(async (req) => {
     // Haal álle seen_tips voor deze user op
     const { data: seenData } = await supabase
       .from("seen_tips")
-      .select("tip_id, rating")
+      .select("tip_id, rating, seen_at")
       .eq("user_id", pref.user_id);
 
     const seenIds = new Set((seenData || []).map((s) => s.tip_id));
-    const downIds = new Set(
-      (seenData || []).filter((s) => s.rating === "down").map((s) => s.tip_id)
-    );
+    // Duim omlaag: uit seen_tips én tip_ratings (daar staat de beoordeling altijd goed).
+    const { data: downRatings } = await supabase
+      .from("tip_ratings")
+      .select("tip_id")
+      .eq("user_id", pref.user_id)
+      .eq("rating", "down");
+    const downIds = new Set([
+      ...(seenData || []).filter((s) => s.rating === "down").map((s) => s.tip_id),
+      ...(downRatings || []).map((r) => r.tip_id),
+    ]);
 
     if (isPremium && assessment) {
       const scores = [
@@ -350,24 +357,23 @@ serve(async (req) => {
       }
     }
 
-    // Last resort: reset seen_tips (behoud down ratings) en pak elke tip
+    // Alles al gezien: de tip die het langst geleden is gezien (nooit een duim omlaag).
+    // Bewust niets wissen: seen_tips is ook de geschiedenis van de gebruiker. (Vroeger werd
+    // hier gewist, maar door een fout in het filter bleven regels zonder beoordeling staan.)
     if (!tip) {
-      await supabase
-        .from("seen_tips")
-        .delete()
-        .eq("user_id", pref.user_id)
-        .not("rating", "eq", "down");
-
-      const { data: resetTips } = await supabase
+      const lastSeen = new Map<string, number>(
+        (seenData || []).map((s: any) => [s.tip_id, s.seen_at ? Date.parse(s.seen_at) : 0] as [string, number]),
+      );
+      const { data: activeTips } = await supabase
         .from("tips")
         .select("*")
         .eq("status", "active");
 
-      const stillAvoidDown = (resetTips || []).filter((t) => !downIds.has(t.id));
+      const oldestFirst = (activeTips || [])
+        .filter((t) => !downIds.has(t.id))
+        .sort((a, b) => (lastSeen.get(a.id) ?? 0) - (lastSeen.get(b.id) ?? 0));
 
-      if (stillAvoidDown.length > 0) {
-        tip = stillAvoidDown[Math.floor(Math.random() * stillAvoidDown.length)];
-      }
+      tip = oldestFirst[0] ?? null;
     }
 
     if (!tip) continue;
@@ -402,14 +408,11 @@ serve(async (req) => {
       .eq("user_id", pref.user_id);
 
     // Schrijf naar seen_tips zodat deze tip niet opnieuw geselecteerd wordt
+    // Tijdstip altijd bijwerken, ook bij een herhaalde tip. rating niet meesturen, zodat een
+    // bestaande beoordeling blijft staan (vroeger: ignoreDuplicates, dus nooit bijgewerkt).
     await supabase.from("seen_tips").upsert(
-      {
-        user_id: pref.user_id,
-        tip_id: tip.id,
-        seen_at: now.toISOString(),
-        rating: null,
-      },
-      { onConflict: "user_id,tip_id", ignoreDuplicates: true }
+      { user_id: pref.user_id, tip_id: tip.id, seen_at: now.toISOString() },
+      { onConflict: "user_id,tip_id" }
     );
 
     }
@@ -445,13 +448,14 @@ serve(async (req) => {
 
     const completedReminders = weekReminders?.filter((r: any) => r.done).length || 0;
 
-    const { data: seenTips } = await supabase
-      .from("seen_tips")
+    // Wat de gebruiker deed (afgeronde en beoordeelde tips), niet wat er gemaild is.
+    const { data: doneTips } = await supabase
+      .from("tip_ratings")
       .select("id")
       .eq("user_id", pref.user_id)
-      .gte("seen_at", sevenDaysAgoISO);
+      .gte("created_at", sevenDaysAgoISO);
 
-    const tipsRead = seenTips?.length || 0;
+    const tipsDone = doneTips?.length || 0;
 
     const { data: streakData } = await supabase
       .from("streaks")
@@ -497,7 +501,7 @@ serve(async (req) => {
         body: heading("Your week") +
           box(
             row("Reminders completed", String(completedReminders)) +
-            row("Tips read", String(tipsRead)) +
+            row("Tips completed", String(tipsDone)) +
             row("Current streak", plural(streak, "day")),
           ) +
           (challengingArea ? muted(`Your most challenging area is <strong>${challengingArea}</strong>. This week's tips were focused on that.`) : "") +

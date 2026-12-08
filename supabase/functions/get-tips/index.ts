@@ -4,8 +4,10 @@
 // wissen); submitted_by gaat niet meer mee naar de client. Logica verder ongewijzigd.
 // 2026-12-06: "vandaag al gedaan" (seenToday) klopte niet. Bij een tip van de dag stond het
 // vast op false, en elders telde alleen seen_tips.seen_at, dat de app niet bijwerkt als de
-// tip al eens eerder was gezien (geen UPDATE-policy). Nu: een beoordeling of gezien-regel van
-// vandaag, in de tijdzone van de gebruiker. Duimpjes omlaag ook uit tip_ratings.
+// tip al eens eerder was gezien (geen UPDATE-policy). Nu: een beoordeling van vandaag in
+// tip_ratings, in de tijdzone van de gebruiker. Duimpjes omlaag ook uit tip_ratings.
+// 2026-12-08: alleen nog tip_ratings (de tipmail zet ook een seen_tips-regel). Wie alles
+// heeft gezien, krijgt de langst geleden geziene tips; er wordt niets meer gewist.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient } from "../_shared/admin-client.ts";
@@ -25,17 +27,16 @@ function localDate(when: Date | string, timeZone: string): string {
   }
 }
 
-// Heeft de gebruiker vandaag (eigen tijdzone) een tip afgerond? Afronden = beoordelen;
-// een gezien-regel van vandaag telt ook mee. Ruim venster ophalen, dan per dag vergelijken.
+// Heeft de gebruiker vandaag (eigen tijdzone) een tip afgerond? Alleen eigen acties tellen:
+// een beoordeling in tip_ratings. seen_tips telt bewust niet mee, want de tipmail zet daar
+// bij het versturen al een regel; dan zou de tip in de app nooit te zien zijn.
+// Ruim venster ophalen, dan per dag vergelijken.
 async function doneToday(supabase: any, userId: string, timeZone: string): Promise<boolean> {
   const since = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
   const today = localDate(new Date(), timeZone);
-  const [{ data: ratings }, { data: seen }] = await Promise.all([
-    supabase.from("tip_ratings").select("created_at").eq("user_id", userId).gte("created_at", since),
-    supabase.from("seen_tips").select("seen_at").eq("user_id", userId).gte("seen_at", since),
-  ]);
-  return (ratings || []).some((r: any) => localDate(r.created_at, timeZone) === today) ||
-    (seen || []).some((r: any) => localDate(r.seen_at, timeZone) === today);
+  const { data: ratings } = await supabase
+    .from("tip_ratings").select("created_at").eq("user_id", userId).gte("created_at", since);
+  return (ratings || []).some((r: any) => localDate(r.created_at, timeZone) === today);
 }
 
 const corsHeaders = {
@@ -129,7 +130,7 @@ serve(async (req) => {
   // ── 3. SEEN TIPS + DOWN RATINGS ─────────────────────────────
   const { data: seenData } = await supabase
     .from("seen_tips")
-    .select("tip_id, rating")
+    .select("tip_id, rating, seen_at")
     .eq("user_id", userId);
 
   const seenIds = new Set((seenData || []).map((s) => s.tip_id));
@@ -168,13 +169,16 @@ serve(async (req) => {
     );
   }
 
-  // Reset: alle tips gezien → verwijder geziene tips maar behoud down ratings
+  // Alles al gezien: opnieuw rouleren met de tien die het langst geleden zijn gezien (nooit een
+  // duim omlaag). Bewust niets wissen: seen_tips is ook de geschiedenis van de gebruiker.
   if (unseenTips.length === 0) {
-    await supabase.from("seen_tips")
-      .delete()
-      .eq("user_id", userId)
-      .not("rating", "eq", "down");
-    unseenTips = allTips.filter((t) => !downIds.has(t.id));
+    const lastSeen = new Map<string, number>(
+      (seenData || []).map((s: any) => [s.tip_id, s.seen_at ? Date.parse(s.seen_at) : 0] as [string, number]),
+    );
+    unseenTips = allTips
+      .filter((t) => !downIds.has(t.id))
+      .sort((a, b) => (lastSeen.get(a.id) ?? 0) - (lastSeen.get(b.id) ?? 0))
+      .slice(0, 10);
   }
 
   // ── 6. SORTEREN OP CATEGORIE ZWAKTE ─────────────────────────
