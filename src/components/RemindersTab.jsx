@@ -23,6 +23,8 @@ export default function RemindersTab({
   const [showAddReminder, setShowAddReminder] = useState(false);
   const [showUpsell, setShowUpsell] = useState(false);
   const [newReminder, setNewReminder] = useState({ title: "", date: "", time: "", repeat: "never" });
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
   const reactionRef = useRef(null);
 
   useEffect(() => {
@@ -32,6 +34,48 @@ export default function RemindersTab({
       }, 100);
     }
   }, [pendingReactionId]);
+
+  async function deleteReminder(id) {
+    setDeleteError("");
+    // RLS staat alleen het verwijderen van eigen taken toe; er hangt verder niets aan een taak vast.
+    const { error } = await supabase.from("reminders").delete().eq("id", id);
+    if (error) {
+      console.error("Reminder delete error:", error);
+      setDeleteError("Couldn't delete this reminder. Please try again.");
+      return;
+    }
+    setReminders((list) => list.filter((r) => r.id !== id));
+    setConfirmDeleteId(null);
+  }
+
+  function deleteControl(r) {
+    if (confirmDeleteId !== r.id) {
+      return (
+        <button
+          onClick={() => { setDeleteError(""); setConfirmDeleteId(r.id); }}
+          aria-label="Delete reminder"
+          style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4, marginTop: -2, color: T.faint, flexShrink: 0 }}
+        >
+          <Icon name="trash" size={18} />
+        </button>
+      );
+    }
+    return null;
+  }
+
+  function deleteConfirm(r) {
+    if (confirmDeleteId !== r.id) return null;
+    return (
+      <div style={{ marginTop: 12, padding: "12px 14px", background: T.accentSoft, borderRadius: 12 }}>
+        <div style={{ fontSize: 13, color: T.text, marginBottom: 10 }}>Delete this reminder?</div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => deleteReminder(r.id)} style={{ fontSize: 13, fontWeight: 600, fontFamily: T.font, background: T.red, color: "#FFFFFF", border: "none", cursor: "pointer", padding: "8px 14px", borderRadius: 18 }}>Delete</button>
+          <button onClick={() => { setConfirmDeleteId(null); setDeleteError(""); }} style={{ fontSize: 13, fontWeight: 500, fontFamily: T.font, background: T.card, color: T.text, border: `1px solid ${T.border}`, cursor: "pointer", padding: "8px 14px", borderRadius: 18 }}>Cancel</button>
+        </div>
+        {deleteError && <div style={{ fontSize: 12, color: T.red, marginTop: 8 }}>{deleteError}</div>}
+      </div>
+    );
+  }
 
   async function addReminder() {
     if (!newReminder.title || !newReminder.date || !newReminder.time) return;
@@ -125,6 +169,7 @@ export default function RemindersTab({
                 <span style={{ fontSize: 12, color: T.muted, display: "flex", alignItems: "center", gap: 4 }}><Icon name="clock" size={14} />{r.time}</span>
                 {r.repeat !== "never" && <span style={{ fontSize: 11, color: T.accent, background: T.accentSoft, padding: "2px 8px", borderRadius: 10, display: "flex", alignItems: "center", gap: 4 }}><Icon name="refresh" size={12} />{r.repeat}</span>}
               </div>
+              {deleteConfirm(r)}
               {pendingReactionId === r.id && (
                 <div ref={reactionRef} style={{ marginTop: 12, padding: "12px 14px", background: T.accentSoft, borderRadius: 12 }}>
                   <div style={{ fontSize: 13, color: T.muted, marginBottom: 10 }}>How did she react?</div>
@@ -138,6 +183,7 @@ export default function RemindersTab({
                 </div>
               )}
             </div>
+            {deleteControl(r)}
           </div>
         </div>
       ))}
@@ -154,6 +200,7 @@ export default function RemindersTab({
               ><Icon name="check" size={14} strokeWidth={2.5} /></button>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, color: T.muted, textDecoration: "line-through" }}>{r.title}</div>
+                {deleteConfirm(r)}
                 {pendingReactionId === r.id && (
                   <div ref={reactionRef} style={{ marginTop: 12, padding: "12px 14px", background: T.accentSoft, borderRadius: 12 }}>
                     <div style={{ fontSize: 13, color: T.muted, marginBottom: 10 }}>How did she react?</div>
@@ -167,6 +214,7 @@ export default function RemindersTab({
                   </div>
                 )}
               </div>
+              {deleteControl(r)}
             </div>
           </div>
         ))}
