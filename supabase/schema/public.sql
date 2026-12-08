@@ -282,6 +282,10 @@ create policy "User can insert own seen tips" on public.seen_tips as permissive 
 create policy "User can read own seen tips" on public.seen_tips as permissive for select to public
   using ((( SELECT auth.uid() AS uid) = user_id));
 
+create policy "User can update own seen tips" on public.seen_tips as permissive for update to authenticated
+  using ((( SELECT auth.uid() AS uid) = user_id))
+  with check ((( SELECT auth.uid() AS uid) = user_id));
+
 create policy "User can insert own streak" on public.streaks as permissive for insert to public
   with check ((( SELECT auth.uid() AS uid) = user_id));
 
