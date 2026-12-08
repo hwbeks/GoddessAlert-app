@@ -51,6 +51,34 @@ async function sendEmail(to: string, subject: string, html: string) {
   await sendMail({ to, subject, html, from: FROM_BILLING });
 }
 
+// ── Stripe-datums ─────────────────────────────────────────────
+// Sinds Stripe-API 2025-03-31 ("basil") staan current_period_start/-end niet meer op het
+// abonnement zelf maar op het abonnementsitem. De oude code las ze van het abonnement; bij
+// "customer.subscription.updated" gaf dat een crash (Invalid time value) en weigerde de
+// webhook met 500 (gezien 7 en 8 december 2026). Deze helpers lezen beide plekken en
+// gooien nooit: ontbreekt een datum, dan wordt dat veld niet bijgewerkt.
+function tsToIso(ts: unknown): string | null {
+  return typeof ts === "number" && Number.isFinite(ts) ? new Date(ts * 1000).toISOString() : null;
+}
+
+// deno-lint-ignore no-explicit-any
+function subscriptionPeriod(sub: any): { start?: number; end?: number } {
+  const item = sub?.items?.data?.[0];
+  return {
+    start: sub?.current_period_start ?? item?.current_period_start,
+    end: sub?.current_period_end ?? item?.current_period_end,
+  };
+}
+
+// De periode op een factuur staat op de regel van het abonnement. invoice.period_start/-end
+// zijn iets anders (de afgelopen factuurperiode) en gaven als "volgende betaling" vandaag.
+// deno-lint-ignore no-explicit-any
+function invoicePeriod(invoice: any): { start?: number; end?: number } {
+  // deno-lint-ignore no-explicit-any
+  const line = (invoice?.lines?.data ?? []).find((l: any) => typeof l?.period?.end === "number");
+  return { start: line?.period?.start, end: line?.period?.end };
+}
+
 function formatDate(ts: number): string {
   return new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
@@ -174,10 +202,10 @@ serve(async (req) => {
         stripe_subscription_id: subscriptionId,
         plan,
         status: "active",
-        current_period_start: sub.current_period_start ? new Date(sub.current_period_start * 1000).toISOString() : new Date().toISOString(),
-        current_period_end: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        current_period_start: tsToIso(subscriptionPeriod(sub).start) ?? new Date().toISOString(),
+        current_period_end: tsToIso(subscriptionPeriod(sub).end) ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         cancel_at_period_end: false,
-        trial_end: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
+        trial_end: tsToIso(sub.trial_end),
         updated_at: new Date().toISOString(),
       }, { onConflict: "stripe_customer_id" });
 
@@ -189,7 +217,7 @@ serve(async (req) => {
           body: heading("You're ready.") +
             muted("Your Premium subscription is active. From now on you'll get daily ideas, timely reminders, and insight into your progress.") +
             label("Your subscription") +
-            box(row("Plan", planLabel) + row("Next payment", sub.current_period_end ? formatDate(sub.current_period_end) : "n/a")) +
+            box(row("Plan", planLabel) + row("Next payment", subscriptionPeriod(sub).end ? formatDate(subscriptionPeriod(sub).end!) : "n/a")) +
             button("Open the app"),
           footer: footnote(`Questions? ${link("hello@goddessalert.com", "mailto:hello@goddessalert.com")}`),
         }),
@@ -202,11 +230,12 @@ serve(async (req) => {
         return new Response("ok", { status: 200 });
       }
       const customerId = invoice.customer;
+      const period = invoicePeriod(invoice);
       await adminClient.from("subscriptions")
         .update({
           status: "active",
-          current_period_start: new Date(invoice.period_start * 1000).toISOString(),
-          current_period_end: new Date(invoice.period_end * 1000).toISOString(),
+          ...(tsToIso(period.start) ? { current_period_start: tsToIso(period.start) } : {}),
+          ...(tsToIso(period.end) ? { current_period_end: tsToIso(period.end) } : {}),
           updated_at: new Date().toISOString(),
         })
         .eq("stripe_customer_id", customerId);
@@ -222,7 +251,8 @@ serve(async (req) => {
               preheader: "Your subscription has been renewed.",
               body: heading("Payment received") +
                 muted("We received your payment. Your subscription has been renewed.") +
-                box(row("Amount", formatAmount(invoice.amount_paid, invoice.currency)) + row("Next payment", formatDate(invoice.period_end))) +
+                box(row("Amount", formatAmount(invoice.amount_paid, invoice.currency)) +
+                  (period.end ? row("Next payment", formatDate(period.end)) : "")) +
                 button("Open the app"),
               footer: footnote(`Questions? ${link("hello@goddessalert.com", "mailto:hello@goddessalert.com")}`),
             }),
@@ -334,11 +364,12 @@ serve(async (req) => {
 
     if (event.type === "customer.subscription.updated") {
       const sub = event.data.object;
+      const periodEnd = tsToIso(subscriptionPeriod(sub).end);
       await adminClient.from("subscriptions")
         .update({
           status: sub.status,
           cancel_at_period_end: sub.cancel_at_period_end,
-          current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
+          ...(periodEnd ? { current_period_end: periodEnd } : {}),
           updated_at: new Date().toISOString(),
         })
         .eq("stripe_subscription_id", sub.id);
