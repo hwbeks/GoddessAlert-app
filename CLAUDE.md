@@ -60,10 +60,10 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 
 **Bekende fouten in de werking (geen lek):**
 - `App.jsx:128` maakt bij de onboarding vanuit de browser een `subscriptions`-rij aan; RLS blokkeert dat stil. 10 van de 13 gebruikers hebben daardoor geen rij. De app moet met een ontbrekende rij omgaan; aanmaken hoort aan de serverkant (straks RevenueCat).
-- De verwijderregels voor `subscriptions`, `seen_tips`, `streaks` en `user_preferences` in `App.jsx` (accountverwijdering) en `SettingsTab.jsx` worden door RLS geblokkeerd. Dat is onschadelijk zolang `bright-worker` het inlogaccount verwijdert (de cascade ruimt dan op). Of `bright-worker` dat doet, is niet gecontroleerd.
+- De verwijderregels voor `subscriptions`, `seen_tips`, `streaks` en `user_preferences` in `App.jsx` (accountverwijdering) en `SettingsTab.jsx` worden door RLS geblokkeerd. Dat is onschadelijk zolang `bright-worker` het inlogaccount verwijdert (de cascade ruimt dan op). Dat doet hij: gecontroleerd op 2026-12-08.
 
 **Edge Functions zonder toegangscontrole (gevonden 2026-12-05, hoogste prioriteit):** `bright-worker` en `send-reminders` draaien met `verify_jwt: false` en controleerden zelf niets.
-- `bright-worker` (live versie 18) bevatte een open mailrelay (`send-email`: iedereen kon mailen namens `hello@goddessalert.com`), `get-subscription` (abonnement van een ander opvragen) en `delete-account` (account van een ander verwijderen met alleen het user-id). **Opgelost:** de aangepaste versie uit `supabase/functions/bright-worker/index.ts` (zie de kop van dat bestand) is op 2026-12-05 gedeployed als versie 19. Gecontroleerd: zonder inlogsessie geven alle acties 401, ook met de anon key, en een valse Stripe-handtekening geeft 400. Nog niet getest: een echte checkout, een echte account-verwijdering en een echte webhook. `verify_jwt` moet uit blijven vanwege de Stripe-webhook; dat staat vast in `supabase/config.toml`.
+- `bright-worker` (live versie 18) bevatte een open mailrelay (`send-email`: iedereen kon mailen namens `hello@goddessalert.com`), `get-subscription` (abonnement van een ander opvragen) en `delete-account` (account van een ander verwijderen met alleen het user-id). **Opgelost:** de aangepaste versie uit `supabase/functions/bright-worker/index.ts` (zie de kop van dat bestand) is op 2026-12-05 gedeployed als versie 19. Gecontroleerd: zonder inlogsessie geven alle acties 401, ook met de anon key, en een valse Stripe-handtekening geeft 400. Nog niet getest: een echte checkout en een echte webhook. **Account-verwijdering getest op 2026-12-08** (testaccount via Settings): `bright-worker` gaf 200, het inlogaccount is weg en er bleven geen rijen achter in de gebruikerstabellen. `verify_jwt` moet uit blijven vanwege de Stripe-webhook; dat staat vast in `supabase/config.toml`.
 
 **Deployen vanuit de repo** (Supabase CLI via npx, geen Docker nodig; inloggen eenmalig in de eigen Terminal-app met `npx supabase login`, niet via `!` in Claude Code):
 `npx supabase functions deploy <naam> --remote=bcsyjkbhimsvbzufczyu --use-api` (voor `bright-worker` plus `--no-verify-jwt`). Altijd een functienaam opgeven en **nooit `--prune`**: dat verwijdert alle functies die niet in de repo staan.
@@ -132,7 +132,7 @@ Leidend voor de volgorde van het werk. Redenering achter Capacitor/IAP: `../CLAU
 
 **Fase 0 — backend op orde.** ✅ Klaar 2026-12-05 (zie Security): functies beveiligd, `anon` zonder rechten, dataminimalisatie, migraties.
 
-**Fase 1 — nieuwe stijl afronden en live (web).** Volgende stap.
+**Fase 1 — nieuwe stijl afronden en live (web).** ✅ Live sinds 2026-12-08 (`release-1b` + To-do verwijderen, uitlogknop, onboarding-dubbelklik; Terms/Privacy op de landingspagina via `legal.css`). Getest door de founder op productie. Nog open: de landingspagina zelf (`index.html`) staat nog in de oude donkere stijl.
 - Het ontwerpwerk staat op branch `release-1` (de oude map `GoddessAlert-app` op `nieuwe-stijl` is alleen nog reservekopie). Mee te nemen: zie "Mee te nemen in het herontwerp" hierboven.
 - Vóór samenvoegen: `release-1` bovenop `main` zetten (bevat de mailcommits nog onder andere hashes; die vallen bij het rebasen weg).
 - De sleutelwissel gaat los van deze fase en eerder live, vanwege de deadline van eind 2026 (zie "Sleutelwissel" onder Security).
@@ -146,7 +146,7 @@ Leidend voor de volgorde van het werk. Redenering achter Capacitor/IAP: `../CLAU
 **Fase 3 — inpakken met Capacitor.**
 - iOS- en Android-project rond dezelfde React-code, geen herschrijving.
 - Inloggen: met de e-mailcode uit fase 2 is er geen app-link (deep link) nodig.
-- Account verwijderen in de app is verplicht bij Apple: `bright-worker` `delete-account` eerst echt testen.
+- Account verwijderen in de app is verplicht bij Apple: `bright-worker` `delete-account` werkt (getest 2026-12-08).
 
 **Fase 4 — pushmeldingen.**
 - Tabel voor apparaat-tokens (RLS, eigen rijen; verwijderen bij uitloggen/account weg); `send-reminders` stuurt push, mail blijft optioneel.
