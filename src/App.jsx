@@ -625,8 +625,12 @@ function MainApp({ partnerData }) {
     if (currentTip) {
       const user = currentUser;
       if (user) {
-        await supabase.from("tip_ratings").upsert({ user_id: user.id, tip_id: currentTip.id, rating });
-        await supabase.from("seen_tips").upsert({ user_id: user.id, tip_id: currentTip.id, rating: rating === "up" ? "up" : "down" }, { onConflict: "user_id,tip_id" });
+        // Ook bij een tip die al eens eerder is beoordeeld of gezien: beoordeling en tijdstip
+        // bijwerken (onConflict). created_at in tip_ratings = moment van afronden; get-tips en
+        // het weekoverzicht tellen daarop.
+        const now = new Date().toISOString();
+        await supabase.from("tip_ratings").upsert({ user_id: user.id, tip_id: currentTip.id, rating, created_at: now }, { onConflict: "user_id,tip_id" });
+        await supabase.from("seen_tips").upsert({ user_id: user.id, tip_id: currentTip.id, rating: rating === "up" ? "up" : "down", seen_at: now }, { onConflict: "user_id,tip_id" });
       }
     }
     setTimeout(() => { setShowRatingThanks(false); setGestureRating(null); setGestureDone(false); setTipIndex((i) => i + 1); }, 1800);
