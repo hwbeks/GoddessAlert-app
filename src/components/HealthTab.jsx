@@ -1,17 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import TheCode from "./TheCode";
 import Icon from "./Icon";
-
-const CATEGORIES = [
-  { key: "attentiveness", label: "Attentiveness", icon: "eye" },
-  { key: "gestures",      label: "Gestures",      icon: "gift" },
-  { key: "presence",      label: "Presence",       icon: "phoneOff" },
-  { key: "awareness",     label: "Awareness",      icon: "calendar" },
-  { key: "priority",      label: "Priority",       icon: "star" },
-  { key: "appreciation",  label: "Appreciation",   icon: "heart" },
-];
+import { CATEGORIES } from "../categories";
 
 function scoreColor(value) {
   if (value <= 2) return T.red;
@@ -33,8 +25,19 @@ export default function HealthTab({
   setShowTheCode,
   isPremium,
   onUpgrade,
+  focusProfile,
+  onProfileFocused,
 }) {
   const [assessment, setAssessment] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const profileRef = useRef(null);
+
+  // Vanaf Home ("See your attentiveness profile"): na het laden naar het profiel scrollen.
+  useEffect(() => {
+    if (!focusProfile || !loaded) return;
+    profileRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    onProfileFocused?.();
+  }, [focusProfile, loaded, onProfileFocused]);
   const [partnerReactions, setPartnerReactions] = useState(null);
 
   // ✅ useEffect bij mount — getUser() is hier toegestaan
@@ -53,6 +56,7 @@ export default function HealthTab({
         .maybeSingle();
 
       if (assessmentData) setAssessment(assessmentData);
+      setLoaded(true);
 
       // Partner reacties — laatste 30 dagen
       const thirtyDaysAgo = new Date();
@@ -160,7 +164,7 @@ export default function HealthTab({
 
       {/* ── ASSESSMENT PROFIEL (free + premium) ── */}
       {assessment && (
-        <div style={{ marginTop: 24 }}>
+        <div ref={profileRef} style={{ marginTop: 24, scrollMarginTop: 16 }}>
           <div style={css.sectionTitle}>Your Attentiveness Profile</div>
           <div style={css.card}>
             {[...CATEGORIES]
@@ -200,7 +204,7 @@ export default function HealthTab({
       )}
 
       {!assessment && (
-        <div style={{ marginTop: 24 }}>
+        <div ref={profileRef} style={{ marginTop: 24, scrollMarginTop: 16 }}>
           <div style={css.sectionTitle}>Your Attentiveness Profile</div>
           <div style={{ ...css.card, textAlign: "center" }}>
             <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}><Icon name="mirror" size={28} color={T.accent} /></div>

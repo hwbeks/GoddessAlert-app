@@ -9,7 +9,7 @@ import SelfAssessmentScreen from "./components/SelfAssessmentScreen";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Icon from "./components/Icon";
 import { stripePromise, PRICES } from "./stripe";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { T, css } from "./theme";
 
 function daysUntil(dateStr) {
@@ -280,6 +280,8 @@ function MainApp({ partnerData }) {
   const name = partnerData?.herName ? partnerData.herName.charAt(0).toUpperCase() + partnerData.herName.slice(1) : "her";
 
   const [tab, setTab] = useState("home");
+  const [focusProfile, setFocusProfile] = useState(false); // Home → Progress, direct naar het profiel
+  const clearFocusProfile = useCallback(() => setFocusProfile(false), []);
   const [currentUser, setCurrentUser] = useState(null);
   const [subscription, setSubscription] = useState(null);
   const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
@@ -792,6 +794,7 @@ function MainApp({ partnerData }) {
       isPremium={isPremium()}
       showFirstAidKit={showFirstAidKit}
       setShowFirstAidKit={setShowFirstAidKit}
+      onOpenProfile={() => { setFocusProfile(true); setTab("score"); }}
     />
   </ErrorBoundary>
 )}
@@ -860,6 +863,8 @@ function MainApp({ partnerData }) {
             setShowTheCode={setShowTheCode}
             isPremium={isPremium()}
             onUpgrade={() => handleUpgrade("monthly")}
+            focusProfile={focusProfile}
+            onProfileFocused={clearFocusProfile}
           />
         </ErrorBoundary>
       )}

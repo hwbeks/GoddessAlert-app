@@ -3,6 +3,7 @@ import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import FirstAidKit from "./FirstAidKit";
 import Icon from "./Icon";
+import GrowthNote from "./GrowthNote";
 
 function daysUntil(dateStr) {
   const today = new Date();
@@ -33,6 +34,7 @@ export default function HomeTab({
   isPremium,
   showFirstAidKit,
   setShowFirstAidKit,
+  onOpenProfile,
 }) {
   const currentTip = tips.length > 0 ? tips[tipIndex % tips.length] : null;
 
@@ -202,6 +204,7 @@ useEffect(() => {
         <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "20px 18px", marginBottom: 10 }}>
           <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.7, textTransform: "uppercase", color: T.muted, marginBottom: 8 }}>Idea for today</div>
           <div style={{ fontSize: 14, color: T.muted, lineHeight: 1.7, textDecoration: "line-through" }}>{currentTip.content}</div>
+          <GrowthNote categoryTag={currentTip.category_tag} onOpenProfile={onOpenProfile} />
           <div style={{ marginTop: 14 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: T.accentSoft, borderRadius: 12, padding: "12px 14px" }}>
               <div style={{ fontSize: 13, color: T.muted }}>Was this tip useful?</div>
