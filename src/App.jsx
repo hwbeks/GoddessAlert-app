@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 import TheCode from "./components/TheCode";
 import EventsTab from "./components/EventsTab";
+import LoginScreen from "./components/LoginScreen";
 import SettingsTab from "./components/SettingsTab";
 import RemindersTab from "./components/RemindersTab";
 import HealthTab from "./components/HealthTab";
@@ -25,50 +26,7 @@ function daysUntilDate(isoDate) {
   return Math.max(0, Math.ceil((new Date(isoDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)));
 }
 
-// ─── LOGIN ─────────────────────────────────────────────────
-
-function LoginScreen({ onNext }) {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  async function sendMagicLink() {
-    if (!email) return;
-    setLoading(true); setError("");
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
-    if (error) { setError(error.message); setLoading(false); } else { setSent(true); setLoading(false); }
-  }
-
-  return (
-    <div style={{ ...css.page, justifyContent: "center", gap: 0 }}>
-      <div style={{ textAlign: "center", marginBottom: 48 }}>
-        <div style={{ fontSize: 12, color: T.muted, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 10 }}>welcome to</div>
-        <div style={{ fontSize: 38, fontWeight: 700, color: T.accent, letterSpacing: -0.5 }}>GoddessAlert</div>
-        <div style={{ fontSize: 13, color: T.muted, marginTop: 8, letterSpacing: 1 }}>She notices everything. Now, so do you.</div>
-      </div>
-      {!sent ? (<>
-        <div style={{ marginBottom: 6 }}>
-          <label style={css.label}>Your email address</label>
-          <input style={css.input} type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        {error && <div style={{ fontSize: 13, color: T.red, marginBottom: 12, textAlign: "center" }}>{error}</div>}
-        <button style={{ ...css.btn, opacity: loading ? 0.6 : 1 }} onClick={sendMagicLink} disabled={loading}>{loading ? "Sending..." : "Send Magic Link"}</button>
-        <div style={{ textAlign: "center", marginTop: 14, fontSize: 11, color: T.muted, lineHeight: 1.8 }}>
-          We'll send you a one-click login link. No password needed.<br />
-          By continuing you agree to our <a href="https://goddessalert.com/terms.html" style={{ color: T.accent, textDecoration: "underline" }} target="_blank" rel="noreferrer">Terms of Use</a> and <a href="https://goddessalert.com/privacy.html" style={{ color: T.accent, textDecoration: "underline" }} target="_blank" rel="noreferrer">Privacy Policy</a>.
-        </div>
-      </>) : (
-        <div style={{ textAlign: "center" }}>
-          <div style={{ marginBottom: 16, display: "flex", justifyContent: "center" }}><Icon name="mail" size={40} color={T.accent} /></div>
-          <div style={{ fontSize: 18, color: T.accent, marginBottom: 8 }}>Check your inbox</div>
-          <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.7, marginBottom: 28 }}>We sent a magic link to<br /><span style={{ color: T.text }}>{email}</span><br />Click it to sign in — no password needed.</div>
-          <button style={{ ...css.btnGhost, marginTop: 10 }} onClick={() => setSent(false)}>Use a different email</button>
-        </div>
-      )}
-    </div>
-  );
-}
+// Inloggen: zie components/LoginScreen.jsx (e-mailcode).
 
 // ─── ONBOARDING ────────────────────────────────────────────
 
@@ -994,7 +952,7 @@ export default function GoddessAlert() {
 
   return (
     <div style={css.app}>
-      {screen === "login" && <LoginScreen onNext={() => setScreen("onboarding")} />}
+      {screen === "login" && <LoginScreen />}
       {screen === "onboarding" && <OnboardingScreen onDone={(data) => { setPartnerData(data); setNotifyEmail(data.weeklyEmail); setScreen("assessment"); }} currentUser={currentUser} />}
       {screen === "assessment" && (
         <SelfAssessmentScreen
