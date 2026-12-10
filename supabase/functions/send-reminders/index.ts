@@ -1,60 +1,68 @@
 // send-reminders — elke minuut aangeroepen door pg_cron-job 8 ("send-reminders-every-minute").
 // De verzendlogica vergelijkt op de minuut, dus die minuutplanning is nodig.
 // Alleen pg_cron mag deze functie aanroepen: zie ../_shared/cron-auth.ts.
+//
+// Efficiëntie (2026-12-10): elke minuut worden alleen de rijen opgehaald die nu aan de beurt
+// kunnen zijn (datumvenster + kandidaat-tijden, zie helpers.ts), gebeurtenissen één keer per
+// uur, en de dagelijkse tip en de weeksamenvatting alleen om 06:00 UTC, met alle gegevens per
+// tabel in één query. De mails zelf en het moment van versturen zijn ongewijzigd, behalve dat
+// gebeurtenis-reminders op het hele uur gaan (bij tijdzones met een half uur: om 00:30 lokaal).
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient } from "../_shared/admin-client.ts";
 import { rejectUnlessCron } from "../_shared/cron-auth.ts";
 import { unsubscribeLink } from "../_shared/unsubscribe.ts";
 import { APP_URL, box, button, escapeHtml, footnote, heading, label, layout, link, muted, row, sendMail, text } from "../_shared/mail.ts";
+import {
+  candidateTimes, emailLookup, groupBy, latestAssessments, localClock, selectIn, streaksFor, timezonesFor, utcDate,
+} from "./helpers.ts";
 
+// deno-lint-ignore no-explicit-any
+type Db = any;
+type Clock = ReturnType<typeof localClock>;
+
+const DAILY_UTC = "06:00"; // dagelijkse tip en (op maandag) de weeksamenvatting
 
 serve(async (req) => {
   const denied = await rejectUnlessCron(req);
   if (denied) return denied;
 
-  const supabase = adminClient();
+  const db = adminClient();
   const now = new Date();
+  const clock = localClock(now);
+  const utcTime = now.toISOString().slice(11, 16);
 
-  // ── 1. TO-DO REMINDERS ──────────────────────────────────────
-  const { data: reminders } = await supabase
+  const sentReminders = await todoReminders(db, now, clock);
+  const sentEvents = now.getUTCMinutes() === 0 ? await eventReminders(db, clock) : 0;
+  const sentNudges = await weeklyNudges(db, now, clock);
+  const sentTipEmails = utcTime === DAILY_UTC ? await dailyTips(db, now) : 0;
+  const sentSummaries = utcTime === DAILY_UTC ? await weeklySummaries(db, now, clock) : 0;
+
+  return new Response(
+    JSON.stringify({ sentReminders, sentEvents, sentNudges, sentTipEmails, sentSummaries }),
+    { status: 200 },
+  );
+});
+
+// ── 1. TO-DO REMINDERS ──────────────────────────────────────
+// Alleen open reminders van gisteren t/m morgen (UTC) met een tijd die nu ergens kan gelden.
+async function todoReminders(db: Db, now: Date, clock: Clock): Promise<number> {
+  const { data: reminders } = await db
     .from("reminders")
-    .select("*, users(email), user_id")
-    .eq("done", false);
+    .select("id, user_id, title, date, time, users(email)")
+    .eq("done", false)
+    .gte("date", utcDate(now, -1))
+    .lte("date", utcDate(now, 1))
+    .in("time", candidateTimes(now, true));
+  if (!reminders?.length) return 0;
 
-  const userIds = [...new Set((reminders ?? []).map((r) => r.user_id))];
+  const tz = await timezonesFor(db, [...new Set<string>(reminders.map((r: Db) => r.user_id))]);
+  let sent = 0;
 
-  const { data: preferences } = await supabase
-    .from("user_preferences")
-    .select("user_id, timezone, notify_email, notify_day, notify_time")
-    .in("user_id", userIds.length > 0 ? userIds : ["none"]);
-
-  const prefMap: Record<string, { timezone: string; notify_email: boolean; notify_day: string; notify_time: string }> = {};
-  if (preferences) {
-    for (const pref of preferences) {
-      prefMap[pref.user_id] = {
-        timezone: pref.timezone || "Europe/Amsterdam",
-        notify_email: pref.notify_email,
-        notify_day: pref.notify_day,
-        notify_time: pref.notify_time,
-      };
-    }
-  }
-
-  let sentReminders = 0;
-
-  for (const reminder of reminders ?? []) {
-    const timezone = prefMap[reminder.user_id]?.timezone || "Europe/Amsterdam";
-    const localDate = now.toLocaleDateString("en-CA", { timeZone: timezone });
-    const localTime = now.toLocaleTimeString("nl-NL", {
-      timeZone: timezone,
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).slice(0, 5);
-
-    if (reminder.date !== localDate) continue;
-    if (reminder.time.slice(0, 5) !== localTime) continue;
+  for (const reminder of reminders) {
+    const local = clock(tz.get(reminder.user_id));
+    if (reminder.date !== local.date) continue;
+    if (String(reminder.time).slice(0, 5) !== local.time) continue;
 
     const email = reminder.users?.email;
     if (!email) continue;
@@ -70,82 +78,66 @@ serve(async (req) => {
       }),
     });
 
-    await supabase.from("reminders").update({ done: true }).eq("id", reminder.id);
-    sentReminders++;
+    await db.from("reminders").update({ done: true }).eq("id", reminder.id);
+    sent++;
   }
+  return sent;
+}
 
 // ── 2. EVENT REMINDERS ──────────────────────────────────────
-  const { data: events } = await supabase
+// Eén keer per uur (UTC-minuut 0). Per gebeurtenis en per soort wordt hooguit één mail per
+// jaar verstuurd (de *_sent_date-velden), dus vaker draaien zou niets toevoegen.
+async function eventReminders(db: Db, clock: Clock): Promise<number> {
+  const { data: events } = await db
     .from("events")
-    .select("*, users(email), user_id");
+    .select("id, user_id, name, date, days_before, reminder_advance_sent_date, reminder_day_before_sent_date, reminder_day_of_sent_date, users(email)");
+  if (!events?.length) return 0;
 
-  let sentEvents = 0;
+  // Tijdzone van álle eigenaars (voorheen alleen van gebruikers met een open to-do).
+  const userIds = [...new Set<string>(events.map((e: Db) => e.user_id))];
+  const tz = await timezonesFor(db, userIds);
+  const emailOf = await emailLookup(db, userIds);
+  let sent = 0;
 
-  for (const event of events ?? []) {
-    const timezone = prefMap[event.user_id]?.timezone || "Europe/Amsterdam";
-    const localDateStr = now.toLocaleDateString("en-CA", { timeZone: timezone });
+  for (const event of events) {
+    const localDateStr = clock(tz.get(event.user_id)).date;
     const today = new Date(localDateStr);
     const currentYear = today.getFullYear();
 
-    const eventDate = new Date(event.date + "T00:00:00");
-    const thisYear = today.getFullYear();
-    let nextOccurrence = new Date(eventDate);
-    nextOccurrence.setFullYear(thisYear);
+    const nextOccurrence = new Date(event.date + "T00:00:00");
+    nextOccurrence.setFullYear(currentYear);
+    if (nextOccurrence < today) nextOccurrence.setFullYear(currentYear + 1);
 
-    if (nextOccurrence < today) {
-      nextOccurrence.setFullYear(thisYear + 1);
-    }
+    const daysUntil = Math.round((nextOccurrence.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
-    const daysUntil = Math.round(
-      (nextOccurrence.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-    );
-
-    // Check welk type reminder vandaag van toepassing is
     const isAdvanceMoment = daysUntil === event.days_before && event.days_before > 1;
     const isDayBeforeMoment = daysUntil === 1;
     const isDayOfMoment = daysUntil === 0;
-
     if (!isAdvanceMoment && !isDayBeforeMoment && !isDayOfMoment) continue;
 
-    // Helper: is dit veld nog ongebruikt dit jaar?
-    const needsSendingThisYear = (sentDate: string | null) => {
-      if (!sentDate) return true;
-      const sentYear = new Date(sentDate).getFullYear();
-      return sentYear < currentYear;
-    };
+    const needsSendingThisYear = (sentDate: string | null) =>
+      !sentDate || new Date(sentDate).getFullYear() < currentYear;
 
-    // Bepaal welke template + welk veld te updaten
     let reminderType: "advance" | "day_before" | "day_of" | null = null;
     let updateField: string | null = null;
-
     if (isAdvanceMoment && needsSendingThisYear(event.reminder_advance_sent_date)) {
-      reminderType = "advance";
-      updateField = "reminder_advance_sent_date";
+      reminderType = "advance"; updateField = "reminder_advance_sent_date";
     } else if (isDayBeforeMoment && needsSendingThisYear(event.reminder_day_before_sent_date)) {
-      reminderType = "day_before";
-      updateField = "reminder_day_before_sent_date";
+      reminderType = "day_before"; updateField = "reminder_day_before_sent_date";
     } else if (isDayOfMoment && needsSendingThisYear(event.reminder_day_of_sent_date)) {
-      reminderType = "day_of";
-      updateField = "reminder_day_of_sent_date";
+      reminderType = "day_of"; updateField = "reminder_day_of_sent_date";
     }
-
     if (!reminderType || !updateField) continue;
 
-    const userEmail = event.users?.email ||
-      (await supabase.auth.admin.getUserById(event.user_id)).data?.user?.email;
+    const userEmail = event.users?.email || await emailOf(event.user_id);
     if (!userEmail) continue;
 
-    const eventDateFormatted = nextOccurrence.toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "long",
-    });
-
-    // Bepaal subject en HTML per type
-    let subject = "";
-    let html = "";
+    const eventDateFormatted = nextOccurrence.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
     // Discreet: naam van de gebeurtenis alleen in de mail, niet in onderwerp of voorbeeldtekst.
     const name = escapeHtml(event.name);
+    let subject = "";
+    let html = "";
     if (reminderType === "advance") {
       subject = `A date coming up in ${event.days_before} days`;
       html = layout({
@@ -164,7 +156,7 @@ serve(async (req) => {
           muted("If something is still missing, there's still time. Tonight is the last evening to make tomorrow what you want it to be.") +
           button("Open the app"),
       });
-    } else if (reminderType === "day_of") {
+    } else {
       subject = "A date today";
       html = layout({
         preheader: "Today is the day.",
@@ -177,48 +169,42 @@ serve(async (req) => {
     }
 
     await sendMail({ to: userEmail, subject, html });
-
-    await supabase
-      .from("events")
-      .update({ [updateField]: localDateStr })
-      .eq("id", event.id);
-
-    sentEvents++;
+    await db.from("events").update({ [updateField]: localDateStr }).eq("id", event.id);
+    sent++;
   }
+  return sent;
+}
 
-  // ── 3. WEEKLY CHECK-IN NUDGE ────────────────────────────────
-  const { data: allPrefs } = await supabase
+// ── 3. WEEKLY CHECK-IN NUDGE ────────────────────────────────
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const DAY_NAMES: Record<string, string> = {
+  sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday",
+};
+
+// Alleen gebruikers met de weekmail aan én een tijdstip dat nu ergens kan gelden.
+async function weeklyNudges(db: Db, now: Date, clock: Clock): Promise<number> {
+  const { data: prefs } = await db
     .from("user_preferences")
-    .select("user_id, notify_email, notify_day, notify_time, timezone")
-    .eq("notify_email", true);
+    .select("user_id, notify_day, notify_time, timezone")
+    .eq("notify_email", true)
+    .in("notify_time", candidateTimes(now));
+  if (!prefs?.length) return 0;
 
-  let sentNudges = 0;
-  const days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-  const DAY_NAMES: Record<string, string> = {
-    sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday",
-  };
-
-  for (const pref of allPrefs ?? []) {
-    const timezone = pref.timezone || "Europe/Amsterdam";
-
-    const localDateStr = now.toLocaleDateString("en-CA", { timeZone: timezone });
-    const localDayIndex = new Date(localDateStr).getDay();
-    const localDay = days[localDayIndex];
-
-    const localTime = now.toLocaleTimeString("nl-NL", {
-      timeZone: timezone,
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).slice(0, 5);
-
+  const due = prefs.filter((pref: Db) => {
+    const local = clock(pref.timezone);
     // notify_day staat als "mon" (app) maar soms als "monday" (oude standaardwaarde):
     // vergelijk daarom op de eerste drie letters.
-    if (String(pref.notify_day || "").trim().toLowerCase().slice(0, 3) !== localDay) continue;
-    if (pref.notify_time !== localTime) continue;
+    return String(pref.notify_day || "").trim().toLowerCase().slice(0, 3) === DAYS[local.dayIndex] &&
+      pref.notify_time === local.time;
+  });
+  if (!due.length) return 0;
 
-    const { data: userData } = await supabase.auth.admin.getUserById(pref.user_id);
-    const email = userData?.user?.email;
+  const emailOf = await emailLookup(db, due.map((p: Db) => p.user_id));
+  let sent = 0;
+
+  for (const pref of due) {
+    const localDay = DAYS[clock(pref.timezone).dayIndex];
+    const email = await emailOf(pref.user_id);
     if (!email) continue;
 
     const unsub = await unsubscribeLink(pref.user_id, "email");
@@ -234,155 +220,90 @@ serve(async (req) => {
           unsub.footerHtml,
       }),
     });
-
-    sentNudges++;
+    sent++;
   }
+  return sent;
+}
 
-  // ── 4. DAGELIJKSE TIP EMAIL ─────────────────────────────────
-  const { data: tipEmailUsers } = await supabase
+// ── 4. DAGELIJKSE TIP EMAIL (06:00 UTC) ──────────────────────
+const AREAS = ["attentiveness", "gestures", "presence", "awareness", "priority", "appreciation"];
+const AREA_LABELS: Record<string, string> = {
+  attentiveness: "Attentiveness", gestures: "Gestures", presence: "Presence",
+  awareness: "Awareness", priority: "Priority", appreciation: "Appreciation",
+};
+
+function weakestArea(assessment: Db): string {
+  return AREAS
+    .map((area) => ({ area, score: assessment[area] || 3 }))
+    .sort((a, b) => a.score - b.score)[0].area;
+}
+
+const pick = <T>(list: T[]): T | null => list.length ? list[Math.floor(Math.random() * list.length)] : null;
+
+async function dailyTips(db: Db, now: Date): Promise<number> {
+  const { data: prefs } = await db
     .from("user_preferences")
-    .select("user_id, timezone, notify_tip_email")
+    .select("user_id")
     .eq("notify_tip_email", true);
+  if (!prefs?.length) return 0;
+  const userIds: string[] = prefs.map((p: Db) => p.user_id);
 
-  let sentTipEmails = 0;
+  // Alles in één keer: tips, abonnementen, assessments, streaks, geziene en afgekeurde tips.
+  const { data: activeTips } = await db.from("tips").select("id, content, category_tag, difficulty").eq("status", "active");
+  const tips: Db[] = activeTips ?? [];
+  const subs = new Map((await selectIn(db, "subscriptions", "user_id, status", "user_id", userIds)).map((s) => [s.user_id, s.status]));
+  const assessments = await latestAssessments(db, userIds);
+  const streaks = await streaksFor(db, userIds);
+  const seenByUser = groupBy(await selectIn(db, "seen_tips", "user_id, tip_id, rating, seen_at", "user_id", userIds), (s) => s.user_id);
+  const downByUser = groupBy(
+    await selectIn(db, "tip_ratings", "user_id, tip_id", "user_id", userIds, (q) => q.eq("rating", "down")),
+    (r) => r.user_id,
+  );
+  const emailOf = await emailLookup(db, userIds);
+  const today = now.toISOString().split("T")[0];
+  let sent = 0;
 
-  for (const pref of tipEmailUsers ?? []) {
-    const timezone = pref.timezone || "Europe/Amsterdam";
-    const utcTime = now.toISOString().slice(11, 16);
-
-    if (utcTime !== "06:00") continue;
-
-    const { data: sub } = await supabase
-      .from("subscriptions")
-      .select("status")
-      .eq("user_id", pref.user_id)
-      .maybeSingle();
-
-    const isPremium = sub?.status === "active" || sub?.status === "trialing";
-
-    const { data: assessment } = await supabase
-      .from("assessments")
-      .select("attentiveness, gestures, presence, awareness, priority, appreciation")
-      .eq("user_id", pref.user_id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    // ── Streak → maxDifficulty ───────────────────────────────
-    const { data: streakData } = await supabase
-      .from("streaks")
-      .select("current_streak")
-      .eq("user_id", pref.user_id)
-      .maybeSingle();
-
-    const currentStreak = streakData?.current_streak || 0;
+  for (const userId of userIds) {
+    const status = subs.get(userId);
+    const isPremium = status === "active" || status === "trialing";
+    const assessment = assessments.get(userId);
+    const currentStreak = streaks.get(userId) || 0;
     const maxDifficulty = currentStreak >= 30 ? 3 : currentStreak >= 14 ? 2 : 1;
 
-    let tip = null;
-
-    // Haal álle seen_tips voor deze user op
-    const { data: seenData } = await supabase
-      .from("seen_tips")
-      .select("tip_id, rating, seen_at")
-      .eq("user_id", pref.user_id);
-
-    const seenIds = new Set((seenData || []).map((s) => s.tip_id));
+    const seenData = seenByUser.get(userId) ?? [];
+    const seenIds = new Set(seenData.map((s) => s.tip_id));
     // Duim omlaag: uit seen_tips én tip_ratings (daar staat de beoordeling altijd goed).
-    const { data: downRatings } = await supabase
-      .from("tip_ratings")
-      .select("tip_id")
-      .eq("user_id", pref.user_id)
-      .eq("rating", "down");
     const downIds = new Set([
-      ...(seenData || []).filter((s) => s.rating === "down").map((s) => s.tip_id),
-      ...(downRatings || []).map((r) => r.tip_id),
+      ...seenData.filter((s) => s.rating === "down").map((s) => s.tip_id),
+      ...(downByUser.get(userId) ?? []).map((r) => r.tip_id),
     ]);
+    const fresh = (t: Db) => !seenIds.has(t.id) && !downIds.has(t.id);
+    // Zelfde betekenis als .lte("difficulty", …) in SQL: een lege moeilijkheid valt erbuiten.
+    const easyEnough = (t: Db) => t.difficulty != null && t.difficulty <= maxDifficulty;
 
+    let tip: Db = null;
     if (isPremium && assessment) {
-      const scores = [
-        { category: "attentiveness", score: assessment.attentiveness || 3 },
-        { category: "gestures", score: assessment.gestures || 3 },
-        { category: "presence", score: assessment.presence || 3 },
-        { category: "awareness", score: assessment.awareness || 3 },
-        { category: "priority", score: assessment.priority || 3 },
-        { category: "appreciation", score: assessment.appreciation || 3 },
-      ].sort((a, b) => a.score - b.score);
-
-      const weakestCategory = scores[0].category;
-
-      const { data: categoryTips } = await supabase
-        .from("tips")
-        .select("*")
-        .eq("status", "active")
-        .eq("category_tag", weakestCategory)
-        .lte("difficulty", maxDifficulty);
-
-      const freshCategoryTips = (categoryTips || []).filter(
-        (t) => !seenIds.has(t.id) && !downIds.has(t.id)
-      );
-
-      if (freshCategoryTips.length > 0) {
-        tip = freshCategoryTips[Math.floor(Math.random() * freshCategoryTips.length)];
-      }
+      const area = weakestArea(assessment);
+      tip = pick(tips.filter((t) => t.category_tag === area && easyEnough(t) && fresh(t)));
     }
-
-    if (!tip) {
-      const { data: genericTips } = await supabase
-        .from("tips")
-        .select("*")
-        .eq("status", "active")
-        .lte("difficulty", maxDifficulty);
-
-      const freshGenericTips = (genericTips || []).filter(
-        (t) => !seenIds.has(t.id) && !downIds.has(t.id)
-      );
-
-      if (freshGenericTips.length > 0) {
-        tip = freshGenericTips[Math.floor(Math.random() * freshGenericTips.length)];
-      }
-    }
-
-    if (!tip) {
-      const { data: fallbackTips } = await supabase
-        .from("tips")
-        .select("*")
-        .eq("status", "active");
-
-      const freshFallbackTips = (fallbackTips || []).filter(
-        (t) => !seenIds.has(t.id) && !downIds.has(t.id)
-      );
-
-      if (freshFallbackTips.length > 0) {
-        tip = freshFallbackTips[Math.floor(Math.random() * freshFallbackTips.length)];
-      }
-    }
-
+    if (!tip) tip = pick(tips.filter((t) => easyEnough(t) && fresh(t)));
+    if (!tip) tip = pick(tips.filter(fresh));
     // Alles al gezien: de tip die het langst geleden is gezien (nooit een duim omlaag).
-    // Bewust niets wissen: seen_tips is ook de geschiedenis van de gebruiker. (Vroeger werd
-    // hier gewist, maar door een fout in het filter bleven regels zonder beoordeling staan.)
+    // Bewust niets wissen: seen_tips is ook de geschiedenis van de gebruiker.
     if (!tip) {
       const lastSeen = new Map<string, number>(
-        (seenData || []).map((s: any) => [s.tip_id, s.seen_at ? Date.parse(s.seen_at) : 0] as [string, number]),
+        seenData.map((s) => [s.tip_id, s.seen_at ? Date.parse(s.seen_at) : 0] as [string, number]),
       );
-      const { data: activeTips } = await supabase
-        .from("tips")
-        .select("*")
-        .eq("status", "active");
-
-      const oldestFirst = (activeTips || [])
+      tip = tips
         .filter((t) => !downIds.has(t.id))
-        .sort((a, b) => (lastSeen.get(a.id) ?? 0) - (lastSeen.get(b.id) ?? 0));
-
-      tip = oldestFirst[0] ?? null;
+        .sort((a, b) => (lastSeen.get(a.id) ?? 0) - (lastSeen.get(b.id) ?? 0))[0] ?? null;
     }
-
     if (!tip) continue;
 
-    const { data: userData } = await supabase.auth.admin.getUserById(pref.user_id);
-    const email = userData?.user?.email;
+    const email = await emailOf(userId);
     if (!email) continue;
 
-    const unsub = await unsubscribeLink(pref.user_id, "tips");
+    const unsub = await unsubscribeLink(userId, "tips");
     await sendMail({
       to: email,
       subject: "Today's idea",
@@ -395,103 +316,60 @@ serve(async (req) => {
         footer: unsub.footerHtml,
       }),
     });
+    sent++;
 
-    sentTipEmails++;
-
-        // Sla de dagelijkse tip op als referentie voor de app
-    await supabase
-      .from("user_preferences")
-      .update({
-        daily_tip_id: tip.id,
-        daily_tip_date: now.toISOString().split("T")[0],
-      })
-      .eq("user_id", pref.user_id);
-
-    // Schrijf naar seen_tips zodat deze tip niet opnieuw geselecteerd wordt
-    // Tijdstip altijd bijwerken, ook bij een herhaalde tip. rating niet meesturen, zodat een
-    // bestaande beoordeling blijft staan (vroeger: ignoreDuplicates, dus nooit bijgewerkt).
-    await supabase.from("seen_tips").upsert(
-      { user_id: pref.user_id, tip_id: tip.id, seen_at: now.toISOString() },
-      { onConflict: "user_id,tip_id" }
+    // Sla de dagelijkse tip op als referentie voor de app.
+    await db.from("user_preferences").update({ daily_tip_id: tip.id, daily_tip_date: today }).eq("user_id", userId);
+    // In seen_tips, zodat deze tip niet opnieuw gekozen wordt. Tijdstip altijd bijwerken; rating
+    // niet meesturen, zodat een bestaande beoordeling blijft staan.
+    await db.from("seen_tips").upsert(
+      { user_id: userId, tip_id: tip.id, seen_at: now.toISOString() },
+      { onConflict: "user_id,tip_id" },
     );
+  }
+  return sent;
+}
 
-    }
-
-  // ── 5. WEKELIJKSE SAMENVATTING ──────────────────────────────
-  const { data: summaryUsers } = await supabase
+// ── 5. WEKELIJKSE SAMENVATTING (maandag 06:00 UTC) ───────────
+async function weeklySummaries(db: Db, now: Date, clock: Clock): Promise<number> {
+  const { data: prefs } = await db
     .from("user_preferences")
-    .select("user_id, timezone, notify_email")
+    .select("user_id, timezone")
     .eq("notify_email", true);
+  const due: string[] = (prefs ?? []).filter((p: Db) => clock(p.timezone).dayIndex === 1).map((p: Db) => p.user_id);
+  if (!due.length) return 0;
 
-  let sentSummaries = 0;
+  const sevenDaysAgo = new Date(now);
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const sinceDate = sevenDaysAgo.toISOString().split("T")[0];
+  const sinceISO = sevenDaysAgo.toISOString();
 
-  for (const pref of summaryUsers ?? []) {
-    const timezone = pref.timezone || "Europe/Amsterdam";
+  const reminders = groupBy(
+    await selectIn(db, "reminders", "user_id, done", "user_id", due, (q) => q.gte("date", sinceDate)),
+    (r) => r.user_id,
+  );
+  // Wat de gebruiker deed (afgeronde en beoordeelde tips), niet wat er gemaild is.
+  const tipsDone = groupBy(
+    await selectIn(db, "tip_ratings", "user_id", "user_id", due, (q) => q.gte("created_at", sinceISO)),
+    (r) => r.user_id,
+  );
+  const streaks = await streaksFor(db, due);
+  const assessments = await latestAssessments(db, due);
+  const emailOf = await emailLookup(db, due);
+  const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
+  let sent = 0;
 
-    const localDateStr = now.toLocaleDateString("en-CA", { timeZone: timezone });
-    const localDayIndex = new Date(localDateStr).getDay();
-    const utcTime = now.toISOString().slice(11, 16);
+  for (const userId of due) {
+    const completedReminders = (reminders.get(userId) ?? []).filter((r) => r.done).length;
+    const done = (tipsDone.get(userId) ?? []).length;
+    const streak = streaks.get(userId) || 0;
+    const assessment = assessments.get(userId);
+    const challengingArea = assessment ? AREA_LABELS[weakestArea(assessment)] : null;
 
-    if (localDayIndex !== 1) continue;
-    if (utcTime !== "06:00") continue;
-
-    const sevenDaysAgo = new Date(now);
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const sevenDaysAgoDate = sevenDaysAgo.toISOString().split("T")[0];
-    const sevenDaysAgoISO = sevenDaysAgo.toISOString();
-
-    const { data: weekReminders } = await supabase
-      .from("reminders")
-      .select("done")
-      .eq("user_id", pref.user_id)
-      .gte("date", sevenDaysAgoDate);
-
-    const completedReminders = weekReminders?.filter((r: any) => r.done).length || 0;
-
-    // Wat de gebruiker deed (afgeronde en beoordeelde tips), niet wat er gemaild is.
-    const { data: doneTips } = await supabase
-      .from("tip_ratings")
-      .select("id")
-      .eq("user_id", pref.user_id)
-      .gte("created_at", sevenDaysAgoISO);
-
-    const tipsDone = doneTips?.length || 0;
-
-    const { data: streakData } = await supabase
-      .from("streaks")
-      .select("current_streak")
-      .eq("user_id", pref.user_id)
-      .maybeSingle();
-
-    const streak = streakData?.current_streak || 0;
-
-    const { data: assessment } = await supabase
-      .from("assessments")
-      .select("attentiveness, gestures, presence, awareness, priority, appreciation")
-      .eq("user_id", pref.user_id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    let challengingArea = null;
-    if (assessment) {
-      const scores = [
-        { label: "Attentiveness", score: assessment.attentiveness || 3 },
-        { label: "Gestures", score: assessment.gestures || 3 },
-        { label: "Presence", score: assessment.presence || 3 },
-        { label: "Awareness", score: assessment.awareness || 3 },
-        { label: "Priority", score: assessment.priority || 3 },
-        { label: "Appreciation", score: assessment.appreciation || 3 },
-      ].sort((a, b) => a.score - b.score);
-      challengingArea = scores[0].label;
-    }
-
-    const { data: userData } = await supabase.auth.admin.getUserById(pref.user_id);
-    const email = userData?.user?.email;
+    const email = await emailOf(userId);
     if (!email) continue;
 
-    const unsub = await unsubscribeLink(pref.user_id, "email");
-    const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? "s" : ""}`;
+    const unsub = await unsubscribeLink(userId, "email");
     await sendMail({
       to: email,
       subject: "Your week in review",
@@ -501,7 +379,7 @@ serve(async (req) => {
         body: heading("Your week") +
           box(
             row("Reminders completed", String(completedReminders)) +
-            row("Tips completed", String(tipsDone)) +
+            row("Tips completed", String(done)) +
             row("Current streak", plural(streak, "day")),
           ) +
           (challengingArea ? muted(`Your most challenging area is <strong>${challengingArea}</strong>. This week's tips were focused on that.`) : "") +
@@ -509,12 +387,7 @@ serve(async (req) => {
         footer: unsub.footerHtml,
       }),
     });
-
-    sentSummaries++;
+    sent++;
   }
-
-  return new Response(
-    JSON.stringify({ sentReminders, sentEvents, sentNudges, sentTipEmails, sentSummaries }),
-    { status: 200 }
-  );
-});
+  return sent;
+}

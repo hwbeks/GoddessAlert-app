@@ -112,7 +112,7 @@ De database bevat echte gebruikers (13 bevriende personen, zie `../CLAUDE.md`).
 1. **`send-invite` opnieuw bouwen** volgens de eisen hierboven (bij de upgrade).
 2. **Volgende migraties:** controleregel op `notify_day` zodra de nieuwe app live is; `pg_net` uit het `public`-schema (vereist opnieuw installeren, cron-jobs even zonder mail; liefst bij de overstap naar Pro).
 3. ~~Sleutelwissel vóór eind 2026~~ **Klaar op 2026-12-09** (zie hierboven). GoddessGrounded: project gepauzeerd, wordt bij de relaunch een nieuw project (zie `../GoddessGrounded-app/CLAUDE.md`).
-4. **Schaalbaarheid `send-reminders`:** haalt elke minuut álle openstaande reminders en álle events op en filtert in de code. Indexen helpen daar niet. Werkt nu prima; wordt een probleem bij enkele honderden actieve gebruikers (orde 10.000 rijen per minuut). Oplossing: in SQL alleen de rijen selecteren die in het komende minuutvenster vallen (bijv. een databasefunctie), of reminders per uur plannen.
+4. **Schaalbaarheid `send-reminders`:** herschreven op branch `send-reminders-efficient` (2026-12-10, nog niet gedeployed). Per minuut alleen rijen die nu aan de beurt kunnen zijn: datumvenster ±1 dag plus 96 kandidaat-tijden (tijdzones wijken een veelvoud van 15 min af van UTC; getest over een heel jaar in 8 tijdzones). Gebeurtenissen één keer per uur (UTC-minuut 0), tip en weeksamenvatting alleen om 06:00 UTC, met één query per tabel in plaats van per gebruiker. Ook opgelost: gebeurtenissen gebruikten de tijdzone alleen van gebruikers met een open to-do. Vergeleken met de oude versie in een simulatie van 36 uur (30 gebruikers): dezelfde mails en eindstand, ~30× minder opgehaalde rijen. **Volgende grens:** mails gaan één voor één; bij enkele honderden tipmails om 06:00 kan de functie zijn tijdslimiet raken → dan Resend batch-API (100 per aanroep).
 
 **Mee te nemen in het herontwerp (`nieuwe-stijl`):**
 - ~~Onboarding: keuze voor de weekmails~~ **Klaar op `release-1`:** laatste onboardingstap "A weekly email?" (standaard "No emails"), opgeslagen in `user_preferences.notify_email`; vermeldt afzender "GA" en dat het afzendadres goddessalert.com bevat.
@@ -140,7 +140,7 @@ Leidend voor de volgorde van het werk. Redenering achter Capacitor/IAP: `../CLAU
 
 **Fase 2 — fundament voor de relaunch.**
 - Supabase Pro (geen auto-pauze, dagelijkse back-ups) en daarna lekwachtwoord-bescherming aan.
-- `send-reminders` efficiënter (zie Openstaand).
+- `send-reminders` efficiënter (zie Openstaand, punt 4).
 - ✅ **Inloggen met een 6-cijferige e-mailcode** (besluit founder 2026-12-06, live 2026-12-10). `src/components/LoginScreen.jsx` (`signInWithOtp` + `verifyOtp` type `email`, `CODE_LENGTH` 6, nieuwe code na 60 s). Mailsjabloon `supabase/templates/login-code.html` staat in Supabase bij **Magic Link** én **Confirm signup**, onderwerp `Your sign-in code`; geen link, geen merknaam. SMTP via Resend, afzender `GA <noreply@goddessalert.com>`, Email OTP Length 6. Overstap zonder onderbreking gedaan in drie stappen (sjabloon met code + link → app live → link eruit). Getest door de founder: inloggen met code en melding bij een verkeerde code. Nog niet getest: een nieuw account aanmaken met de code.
 - AVG-documentatie (founder): privacyverklaring, verwerkingsregister, verwerkersovereenkomsten (Supabase, Resend, Vercel, Stripe, RevenueCat). Claude levert de technische kant (welke gegevens waar, bewaartermijnen).
 
