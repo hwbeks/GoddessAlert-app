@@ -1,4 +1,4 @@
-# Nieuwe tips, december 2026 (ter goedkeuring)
+# Nieuwe tips, december 2026
 
 60 nieuwe tips, 10 per aandachtsgebied: 5 makkelijk (1), 3 gemiddeld (2), 2 uitdagend (3).
 
@@ -102,3 +102,9 @@ Wil je een tip schrappen of aanpassen, zeg het nummer.
 | 58 | 2 | Thank her for something she did long ago that you never properly thanked her for. |
 | 59 | 3 | Tell her which of her qualities you wish you had yourself, and why. |
 | 60 | 3 | Write her a message about the person she is becoming, and what you admire in that. |
+
+## Aangepaste bestaande tip
+
+- Awareness (3): *Ask her what she wishes you understood better about her life right now. Then listen without defending.* wordt *At a calm moment, gently ask what she wishes you understood better about her life right now. Then listen without defending.*
+
+**Goedgekeurd door de founder op 2026-12-11** (met aanpassingen aan 7, 9, 10 en 49).

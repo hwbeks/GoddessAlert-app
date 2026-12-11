@@ -65,3 +65,9 @@ from (values
   ('Write her a message about the person she is becoming, and what you admire in that.', 'appreciation', 3, 'weekend')
 ) as v(content, category_tag, difficulty, context_tag)
 where not exists (select 1 from public.tips t where t.content = v.content);
+
+-- Bestaande conflicttip voorzichtiger formuleren (opmerking founder 2026-12-11).
+update public.tips
+set content = 'At a calm moment, gently ask what she wishes you understood better about her life right now. Then listen without defending.'
+where id = '177602ba-6b07-40f8-b42d-237d15c1c2af'
+  and content = 'Ask her what she wishes you understood better about her life right now. Then listen without defending.';
