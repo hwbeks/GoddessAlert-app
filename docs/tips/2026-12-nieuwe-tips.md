@@ -6,6 +6,7 @@ Uitgangspunten:
 - **Geen overhoring.** De drie tips met een duim omlaag waren allemaal toetsvragen ("Name her three closest friends…"). Nieuwe tips zijn acties of vragen áán haar, geen test over haar.
 - **Geen aanname dat jullie samenwonen**, kinderen hebben of familie dichtbij hebben: elke tip werkt ook als je apart woont (principe context-personalisatie).
 - **Nooit controle of toezicht:** niets over haar telefoon, waar ze is of met wie. Zij houdt altijd de regie ("only if she wants you to").
+- **Bij spanning of conflict altijd voorzichtig en invoelend** (opmerking founder): een rustig moment kiezen, "gently", niet verdedigen. Geldt voor tips 7, 9, 10 en 49.
 - **Niets over uiterlijk**, en niet in dubbel met de 75 bestaande tips.
 - Toon gelijk aan de bestaande tips: kort, concreet, rustig, Engels.
 - Extra veel niveau 1: wie korter dan 14 dagen een streak heeft, krijgt alleen niveau-1-tips, en dat is bijna iedereen.
@@ -22,10 +23,10 @@ Wil je een tip schrappen of aanpassen, zeg het nummer.
 | 4 | 1 | Notice how she sounds today, not just what she says. If something seems off, ask gently. |
 | 5 | 1 | Ask her about something she cares about that has nothing to do with you. |
 | 6 | 2 | Pick one thing she mentioned in passing this week. Follow up on it without being reminded. |
-| 7 | 2 | When she vents today, sense whether she wants your ideas or just someone who listens. Follow her lead. |
+| 7 | 2 | When she vents today, gently sense whether she wants your ideas or just someone who listens. Follow her lead. |
 | 8 | 2 | Notice what makes her light up when she talks. Ask her more about that. |
-| 9 | 3 | Ask her what would make her feel more heard by you. Don't explain yourself. Thank her and try it. |
-| 10 | 3 | In your next disagreement, first put her point in your own words and ask if you understood it right. Then share yours. |
+| 9 | 3 | At a calm moment, gently ask what would make her feel more heard by you. Don't explain yourself. Thank her and try it. |
+| 10 | 3 | In your next disagreement, slow down. Gently put her point in your own words and ask if you understood it right. Then share yours. |
 
 ## Gestures
 
@@ -84,7 +85,7 @@ Wil je een tip schrappen of aanpassen, zeg het nummer.
 | 46 | 2 | Look at your week. Move one thing so you can be fully there for her for an evening. |
 | 47 | 2 | Follow through on something small you promised her, before she has to remind you. |
 | 48 | 2 | Next time something optional competes with time with her, choose her. |
-| 49 | 3 | Ask her where she feels she comes second in your life. Listen without defending yourself. |
+| 49 | 3 | At a calm moment, gently ask where she sometimes feels she comes second in your life. Listen without defending yourself. |
 | 50 | 3 | Make one plan for the two of you for the coming month. Book it today. |
 
 ## Appreciation
