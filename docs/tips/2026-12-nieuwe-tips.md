@@ -22,7 +22,7 @@ Wil je een tip schrappen of aanpassen, zeg het nummer.
 | 4 | 1 | Notice how she sounds today, not just what she says. If something seems off, ask gently. |
 | 5 | 1 | Ask her about something she cares about that has nothing to do with you. |
 | 6 | 2 | Pick one thing she mentioned in passing this week. Follow up on it without being reminded. |
-| 7 | 2 | When she vents today, ask: 'Do you want my thoughts, or should I just listen?' Then do what she says. |
+| 7 | 2 | When she vents today, sense whether she wants your ideas or just someone who listens. Follow her lead. |
 | 8 | 2 | Notice what makes her light up when she talks. Ask her more about that. |
 | 9 | 3 | Ask her what would make her feel more heard by you. Don't explain yourself. Thank her and try it. |
 | 10 | 3 | In your next disagreement, sum up her point until she says you got it. Only then make yours. |

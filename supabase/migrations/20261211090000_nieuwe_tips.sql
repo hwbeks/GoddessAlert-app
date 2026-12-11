@@ -9,7 +9,7 @@ from (values
   ('Notice how she sounds today, not just what she says. If something seems off, ask gently.', 'attentiveness', 1, 'general'),
   ('Ask her about something she cares about that has nothing to do with you.', 'attentiveness', 1, 'general'),
   ('Pick one thing she mentioned in passing this week. Follow up on it without being reminded.', 'attentiveness', 2, 'general'),
-  ('When she vents today, ask: ''Do you want my thoughts, or should I just listen?'' Then do what she says.', 'attentiveness', 2, 'emotional_load'),
+  ('When she vents today, sense whether she wants your ideas or just someone who listens. Follow her lead.', 'attentiveness', 2, 'emotional_load'),
   ('Notice what makes her light up when she talks. Ask her more about that.', 'attentiveness', 2, 'general'),
   ('Ask her what would make her feel more heard by you. Don''t explain yourself. Thank her and try it.', 'attentiveness', 3, 'weekend'),
   ('In your next disagreement, sum up her point until she says you got it. Only then make yours.', 'attentiveness', 3, 'general'),
