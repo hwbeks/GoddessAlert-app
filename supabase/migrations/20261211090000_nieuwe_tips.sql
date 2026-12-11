@@ -12,7 +12,7 @@ from (values
   ('When she vents today, sense whether she wants your ideas or just someone who listens. Follow her lead.', 'attentiveness', 2, 'emotional_load'),
   ('Notice what makes her light up when she talks. Ask her more about that.', 'attentiveness', 2, 'general'),
   ('Ask her what would make her feel more heard by you. Don''t explain yourself. Thank her and try it.', 'attentiveness', 3, 'weekend'),
-  ('In your next disagreement, sum up her point until she says you got it. Only then make yours.', 'attentiveness', 3, 'general'),
+  ('In your next disagreement, first put her point in your own words and ask if you understood it right. Then share yours.', 'attentiveness', 3, 'general'),
   ('Send her a message in the middle of a busy day: ''Thinking of you. No need to reply.''', 'gestures', 1, 'general'),
   ('Bring her something small she would never buy for herself.', 'gestures', 1, 'general'),
   ('Do one small practical thing for her today that she will only notice later.', 'gestures', 1, 'general'),
