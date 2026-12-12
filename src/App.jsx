@@ -886,6 +886,7 @@ function MainApp({ partnerData }) {
         <PlanItSheet
           title={planIt.title}
           heading={planIt.heading}
+          slots={planIt.slots}
           tipId={planIt.tipId}
           weeklyProgressId={planIt.weeklyProgressId}
           onClose={() => setPlanIt(null)}

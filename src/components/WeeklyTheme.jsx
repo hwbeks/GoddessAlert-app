@@ -34,7 +34,9 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
   async function accept(lighter) {
     const next = await updateWeek(week, { accepted_at: new Date().toISOString(), skipped_at: null, lighter });
     setWeek(next);
-    onPlan(theme.task, { weeklyProgressId: week.id, heading: "When will you do it?" });
+    // Zoveel momenten als de opdracht vraagt, min wat al ingepland is (reflectief: één).
+    const slots = Math.max(1, (targetOf(next) || 1) - plannedCount);
+    onPlan(theme.task, { weeklyProgressId: week.id, heading: "When will you do it?", slots });
   }
 
   const header = (
