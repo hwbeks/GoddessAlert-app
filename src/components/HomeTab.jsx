@@ -122,7 +122,7 @@ useEffect(() => {
     <div style={{ padding: "8px 24px" }}>
 
       {/* ── Weekthema ── */}
-      <WeeklyTheme week={week} setWeek={setWeek} plannedCount={plannedWeek} onPlan={onPlan} />
+      <WeeklyTheme week={week} setWeek={setWeek} plannedCount={plannedWeek} onPlan={onPlan} onOpenTodo={onOpenTodo} />
 
       {/* ── Dag 2 banner — assessment nudge ── */}
       {showDay2Banner && (

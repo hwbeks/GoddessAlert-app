@@ -24,7 +24,7 @@ export function spreadDates(n) {
 
 const labelStyle = { fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" };
 
-export default function PlanItSheet({ title, heading = "Set a reminder", slots = 1, tipId = null, weeklyProgressId = null, onClose, onSaved }) {
+export default function PlanItSheet({ title, heading = "Set a reminder", slots = 1, maxSlots = 1, tipId = null, weeklyProgressId = null, onClose, onSaved }) {
   const [text, setText] = useState(title);
   // Eén regel per moment (bij een challenge zoveel als de opdracht vraagt).
   const [moments, setMoments] = useState(() => spreadDates(Math.max(1, slots)).map((date) => ({ date, time: "19:00" })));
@@ -65,7 +65,7 @@ export default function PlanItSheet({ title, heading = "Set a reminder", slots =
             )}
           </div>
         ))}
-        {weeklyProgressId && moments.length < 7 && (
+        {moments.length < maxSlots && (
           <button onClick={() => setMoments((list) => [...list, { date: list[list.length - 1]?.date || localDate(-1), time: "19:00" }])}
             style={{ background: "transparent", border: "none", color: T.accent, fontSize: 14, cursor: "pointer", fontFamily: T.font, padding: "0 0 14px" }}>+ Add a moment</button>
         )}

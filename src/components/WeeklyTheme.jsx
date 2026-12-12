@@ -16,7 +16,15 @@ const MIDWEEK = [
 
 const smallBtn = { fontSize: 13, fontWeight: 500, fontFamily: T.font, background: T.card, color: T.text, border: `1px solid ${T.border}`, cursor: "pointer", padding: "8px 12px", borderRadius: 18 };
 
-export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
+// Hooguit zoveel open herinneringen als er nog nodig zijn (besluit founder 2026-12-12): helpt in
+// plaats van zeurt, en voorkomt onbeperkte herinneringen buiten de gratis limiet om.
+function openSlots(week, plannedCount) {
+  if (isComplete(week)) return 0;
+  const needed = week.theme.kind === "challenge" ? targetOf(week) - (week.count || 0) : 1;
+  return Math.max(0, needed - plannedCount);
+}
+
+export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan, onOpenTodo }) {
   const [showIdeas, setShowIdeas] = useState(false);
   if (!week) return null;
 
@@ -25,6 +33,7 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
   const target = targetOf(week);
   const done = isComplete(week);
   const today = new Date().getDay();
+  const free = openSlots(week, plannedCount);
   const accepted = !!week.accepted_at || week.count > 0 || done;
   const askMidweek = accepted && !done && !week.midweek && (today === 0 || today >= 3);
 
@@ -35,8 +44,8 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
     const next = await updateWeek(week, { accepted_at: new Date().toISOString(), skipped_at: null, lighter });
     setWeek(next);
     // Zoveel momenten als de opdracht vraagt, min wat al ingepland is (reflectief: één).
-    const slots = Math.max(1, (targetOf(next) || 1) - plannedCount);
-    onPlan(theme.task, { weeklyProgressId: week.id, heading: "When will you do it?", slots });
+    const slots = openSlots(next, plannedCount);
+    if (slots > 0) onPlan(theme.task, { weeklyProgressId: week.id, heading: "When will you do it?", slots, maxSlots: slots });
   }
 
   const header = (
@@ -114,9 +123,9 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
       {done && <div style={{ fontSize: 13, color: T.green, marginTop: 10 }}>Done for this week. The tick is for you. The moment was for her.</div>}
 
       {!done && (
-        <button onClick={() => onPlan(theme.task, { weeklyProgressId: week.id })}
+        <button onClick={() => (free > 0 ? onPlan(theme.task, { weeklyProgressId: week.id, maxSlots: free }) : onOpenTodo?.())}
           style={{ marginTop: 14, width: "100%", height: 44, background: plannedCount > 0 ? T.accentSoft : T.accent, color: plannedCount > 0 ? T.accent : T.onAccent, border: "none", borderRadius: 12, fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-          <Icon name="bell" size={18} />{plannedCount > 0 ? `${plannedCount} ${plannedCount === 1 ? "reminder" : "reminders"} set · Add another` : "Set a reminder"}
+          <Icon name="bell" size={18} />{plannedCount === 0 ? "Set a reminder" : `${plannedCount} ${plannedCount === 1 ? "reminder" : "reminders"} set` + (free > 0 ? " · Add another" : " · View in To-do")}
         </button>
       )}
 
@@ -150,8 +159,8 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
           {theme.ideas.map((idea) => (
             <div key={idea} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 0", borderTop: `1px solid ${T.border}` }}>
               <div style={{ flex: 1, fontSize: 14, color: T.text, lineHeight: 1.45 }}>{idea}</div>
-              {!done && (
-                <button onClick={() => onPlan(idea, { weeklyProgressId: week.id })} style={{ ...smallBtn, padding: "6px 10px", fontSize: 12, flexShrink: 0 }}>Set a reminder</button>
+              {free > 0 && (
+                <button onClick={() => onPlan(idea, { weeklyProgressId: week.id, maxSlots: 1 })} style={{ ...smallBtn, padding: "6px 10px", fontSize: 12, flexShrink: 0 }}>Set a reminder</button>
               )}
             </div>
           ))}

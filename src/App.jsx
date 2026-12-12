@@ -887,6 +887,7 @@ function MainApp({ partnerData }) {
           title={planIt.title}
           heading={planIt.heading}
           slots={planIt.slots}
+          maxSlots={planIt.maxSlots}
           tipId={planIt.tipId}
           weeklyProgressId={planIt.weeklyProgressId}
           onClose={() => setPlanIt(null)}
