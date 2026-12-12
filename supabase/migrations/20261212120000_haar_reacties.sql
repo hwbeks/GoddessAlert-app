@@ -71,6 +71,10 @@ revoke execute on function public.apply_retention_policy() from public, anon, au
 -- Herstel-tips: verschijnen na "Missed the mark". Herschreven voor dat moment (een gebaar dat niet
 -- aankwam, niet per se ruzie), voorzichtig en invoelend, en aangezet. tip_type 'repair' houdt ze buiten
 -- de tip van de dag (get-tips en send-reminders kiezen alleen tip_type 'daily').
+alter table public.tips drop constraint tips_tip_type_check;
+alter table public.tips add constraint tips_tip_type_check
+  check (tip_type = any (array['moment', 'daily', 'weekly', 'repair']));
+
 update public.tips as t set tip_type = 'repair', status = 'active', language = 'en', content = v.content
 from (values
   ('3b33283b-b0d4-4104-ad53-55457b0d1448'::uuid, 'It didn''t land this time. That happens. Don''t defend the gesture. Notice what she needed instead.'),
