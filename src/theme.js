@@ -1,20 +1,26 @@
 // Zakelijke stijl (december 2026): navy, lichtgrijs en wit. Zie ../CLAUDE.md en het ontwerp-canvas.
+// Frisser sinds 2026-12-12 (feedback testgebruiker: navy leek op de telefoon bijna zwart): knoppen, actieve
+// tab en links in helder blauw; navy blijft voor tekst. Plus één signaalkleur (oranje) voor "hier ligt
+// iets voor jou". Rood alleen nog voor fouten en verwijderen. Contrast op wit: blauw 5,9:1, signalText 5,2:1.
 // De sleutelnamen zijn gelijk gebleven aan het oude donkere thema, zodat bestaande componenten blijven werken.
 export const T = {
   bg: "#EEF1F5",          // lichtgrijze achtergrond
   card: "#FFFFFF",        // kaarten
   border: "#D9DEE7",      // lijnen
-  accent: "#0F1E3A",      // navy: primaire knoppen, koppen, actieve tab
-  accentSoft: "#E6ECF5",  // zachte vlakken, geselecteerde staat
-  onAccent: "#FFFFFF",    // tekst op navy
-  blue: "#2B4C7E",        // voortgang, links, secundair accent
-  navySoft: "#AFC0DB",    // tekst op navy kaarten
-  red: "#B42318",
+  accent: "#1F5BD8",      // helder blauw: primaire knoppen, koppen, actieve tab
+  accentSoft: "#E8EFFC",  // zachte vlakken, geselecteerde staat
+  onAccent: "#FFFFFF",    // tekst op blauw
+  blue: "#1F5BD8",        // voortgang, links, iconen
+  navySoft: "#DCE6FA",    // zachte tekst op blauwe kaarten
+  signal: "#E8590C",      // signaal: stippen, balken, randen (niet voor kleine tekst)
+  signalText: "#C2410C",  // signaal als tekstkleur
+  signalSoft: "#FDEEE4",  // signaal als zacht vlak
+  red: "#B42318",         // alleen fouten en verwijderen
   green: "#1E7B4F",
   text: "#0F1E3A",
   muted: "#5B6577",
   faint: "#8A93A3",       // inactieve tab, chevrons
-  premium: "#2B4C7E",
+  premium: "#1F5BD8",
   font: "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
   serif: "'Source Serif 4', Georgia, serif", // alleen voor de Romeinse cijfers van The Code
 };
@@ -29,6 +35,7 @@ export const css = {
   label: { fontSize: 12, color: T.muted, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", marginBottom: 8, display: "block" },
   card: { background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "16px 18px", marginBottom: 10 },
   cardAccent: { background: T.card, border: `2px solid ${T.accent}`, borderRadius: 16, padding: "15px 17px", marginBottom: 10 },
+  cardSignal: { background: T.card, border: `2px solid ${T.signal}`, borderRadius: 16, padding: "15px 17px", marginBottom: 10 },
   cardNavy: { background: T.accent, color: T.onAccent, borderRadius: 16, padding: "18px 20px", marginBottom: 10 },
   sectionTitle: { fontSize: 12, color: T.muted, fontWeight: 600, letterSpacing: 0.7, textTransform: "uppercase", marginBottom: 10, padding: "0 4px" },
   nav: { position: "fixed", bottom: 0, left: 0, right: 0, background: T.card, borderTop: `1px solid ${T.border}`, display: "flex", justifyContent: "space-around", padding: "10px 0 calc(14px + env(safe-area-inset-bottom, 0px))", zIndex: 100 },

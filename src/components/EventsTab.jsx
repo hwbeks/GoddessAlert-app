@@ -94,7 +94,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
       {events.map((ev) => {
         const days = daysUntil(ev.date);
         return (
-          <div key={ev.id} style={{ ...days <= 7 ? css.cardAccent : css.card, position: "relative" }}>
+          <div key={ev.id} style={{ ...days <= 7 ? css.cardSignal : css.card, position: "relative" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ width: 44, height: 44, borderRadius: 10, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", color: T.accent }}><Icon name={ev.category === "birthday" ? "cake" : ev.category === "anniversary" ? "ring" : "calendar"} size={22} /></div>
@@ -105,7 +105,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <div style={{ textAlign: "center" }}>
-                  <div style={{ fontSize: 28, fontWeight: "bold", color: days <= 3 ? T.red : days <= 7 ? T.accent : T.green }}>
+                  <div style={{ fontSize: 28, fontWeight: "bold", color: days <= 7 ? T.signalText : T.text }}>
                     {days === 0 ? <Icon name="party" size={26} /> : days}
                   </div>
                   <div style={{ fontSize: 10, color: T.muted, textTransform: "uppercase", letterSpacing: 1 }}>
@@ -134,7 +134,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
               </div>
             </div>
             {days <= 7 && (
-              <div style={{ marginTop: 10, padding: "8px 12px", background: T.accentSoft, borderRadius: 8, fontSize: 13, color: T.blue, fontWeight: 500 }}>
+              <div style={{ marginTop: 10, padding: "8px 12px", background: T.signalSoft, borderRadius: 8, fontSize: 13, color: T.signalText, fontWeight: 500 }}>
                 {days === 0 ? "Today is the day. Make it special." : "Coming up soon. Plan something now."}
               </div>
             )}

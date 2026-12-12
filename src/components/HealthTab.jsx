@@ -3,13 +3,11 @@ import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import TheCode from "./TheCode";
 import Icon from "./Icon";
-import { CATEGORIES } from "../categories";
+import { CATEGORIES, standingOf } from "../categories";
 
-function scoreColor(value) {
-  if (value <= 2) return T.red;
-  if (value <= 3) return T.accent;
-  return T.green;
-}
+// Groeigebied in de signaalkleur: een actiepunt, geen oordeel (daarom geen rood).
+const STANDING_COLOR = { growth: T.signal, strength: T.green, steady: T.blue };
+const STANDING_TEXT = { growth: T.signalText, strength: T.green, steady: T.blue };
 
 export default function HealthTab({
   healthScore,
@@ -171,14 +169,16 @@ export default function HealthTab({
               .sort((a, b) => (assessment[a.key] || 0) - (assessment[b.key] || 0))
               .map((cat) => {
                 const value = assessment[cat.key] || 0;
-                const color = scoreColor(value);
+                const kind = standingOf(assessment, cat.key)?.kind || "steady";
+                const color = STANDING_COLOR[kind];
                 return (
                   <div key={cat.key} style={{ marginBottom: 14 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                       <div style={{ fontSize: 13, color: T.text }}>
                         <Icon name={cat.icon} size={16} color={T.blue} style={{ marginRight: 6, marginTop: -2 }} />{cat.label}
                       </div>
-                      <div style={{ fontSize: 13, color, fontWeight: "bold" }}>
+                      <div style={{ fontSize: 13, color: STANDING_TEXT[kind], fontWeight: "bold" }}>
+                        {kind === "growth" && <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: 0.5, textTransform: "uppercase", marginRight: 8 }}>Growth area</span>}
                         {value}/5
                       </div>
                     </div>

@@ -186,7 +186,7 @@ useEffect(() => {
       {!gestureDone && !showRatingThanks && tipIndex === 0 && currentTip && (
         <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "20px 18px", marginBottom: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.7, textTransform: "uppercase", color: T.muted }}>Idea for today</div>
+            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.7, textTransform: "uppercase", color: T.signalText, display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: T.signal }} />Idea for today</div>
             <div style={{ fontSize: 10, color: T.muted, letterSpacing: 1 }}>#{tipIndex + 1}</div>
           </div>
           <div style={{ fontSize: 17, fontWeight: 500, color: T.text, lineHeight: 1.45 }}>{currentTip.content}</div>
