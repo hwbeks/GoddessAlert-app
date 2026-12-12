@@ -150,7 +150,7 @@ export default function RemindersTab({
       {openReminders.length === 0 && !showUpsell && (
         <div style={{ ...css.card, textAlign: "center", padding: "28px 18px" }}>
           <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}><Icon name="check" size={28} color={T.green} /></div>
-          <div style={{ fontSize: 14, color: T.muted }}>All clear — nothing pending</div>
+          <div style={{ fontSize: 14, color: T.muted }}>Nothing planned yet. What's one thing you could do for her this week?</div>
         </div>
       )}
 
@@ -233,7 +233,7 @@ export default function RemindersTab({
           >
             <div style={{ fontSize: 20, fontWeight: "bold", color: T.accent, marginBottom: 6 }}>New Reminder</div>
             <div style={{ fontSize: 13, color: T.muted, marginBottom: 18 }}>Something you want to do for her, or for the two of you.</div>
-            <label style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" }}>What do you need to do?</label>
+            <label style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" }}>What do you want to do?</label>
             <input
               style={css.input}
               placeholder="e.g. Book that restaurant she mentioned"

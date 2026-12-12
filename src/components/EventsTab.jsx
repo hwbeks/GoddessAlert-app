@@ -135,7 +135,7 @@ export default function EventsTab({ events, setEvents, isPremium, onUpgrade }) {
             </div>
             {days <= 7 && (
               <div style={{ marginTop: 10, padding: "8px 12px", background: T.signalSoft, borderRadius: 8, fontSize: 13, color: T.signalText, fontWeight: 500 }}>
-                {days === 0 ? "Today is the day. Make it special." : "Coming up soon. Plan something now."}
+                {days === 0 ? "Today's the day. Small and genuine beats big and rushed." : "Coming up soon. A good moment to plan something."}
               </div>
             )}
           </div>

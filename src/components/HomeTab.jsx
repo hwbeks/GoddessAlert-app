@@ -170,10 +170,10 @@ useEffect(() => {
                 {weeklyRating === "great" && "You rated: Fully"}
               </div>
               <div style={{ fontSize: 12, color: T.muted, marginTop: 4 }}>
-                {weeklyRating === "poor" && "Small steps. Start with today's tip."}
-                {weeklyRating === "ok" && "Solid start. Push a little harder this week."}
-                {weeklyRating === "good" && "She notices. Keep the momentum going."}
-                {weeklyRating === "great" && "That's the standard. Don't let it slip."}
+                {weeklyRating === "poor" && "Honest answer. That's where it starts. Today's tip is a good first step."}
+                {weeklyRating === "ok" && "A start. One more small thing this week makes a difference."}
+                {weeklyRating === "good" && "Good week. Keep doing what worked."}
+                {weeklyRating === "great" && "Great week. Enjoy it, and keep it up."}
               </div>
             </div>
             <button onClick={() => setWeeklyRating(null)} style={{ background: "transparent", border: `1px solid ${T.border}`, borderRadius: 20, padding: "5px 12px", color: T.muted, fontSize: 11, cursor: "pointer", fontFamily: T.font }}>Redo</button>
@@ -225,7 +225,7 @@ useEffect(() => {
       {showRatingThanks && (
         <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "28px 18px", marginBottom: 10, textAlign: "center" }}>
           <div style={{ marginBottom: 8, display: "flex", justifyContent: "center" }}><Icon name={gestureRating === "up" ? "check" : "doc"} size={32} color={T.accent} /></div>
-          <div style={{ fontSize: 14, color: gestureRating === "up" ? T.green : T.muted }}>{gestureRating === "up" ? "Great — more like this coming!" : "Noted — we'll do better."}</div>
+          <div style={{ fontSize: 14, color: gestureRating === "up" ? T.green : T.muted }}>{gestureRating === "up" ? "Thanks. More like this coming." : "Noted. We'll send fewer like this."}</div>
         </div>
       )}
 
@@ -254,7 +254,7 @@ useEffect(() => {
               <div style={{ width: 40, height: 40, borderRadius: 10, background: T.bg, display: "flex", alignItems: "center", justifyContent: "center", color: T.accent }}><Icon name="calendar" size={20} /></div>
               <div>
                 <div style={{ fontSize: 15, fontWeight: "bold" }}>{ev.name}</div>
-                <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Don't wait — plan something now</div>
+                <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>Coming up. A little planning now saves a scramble later.</div>
               </div>
             </div>
             <div style={{ textAlign: "center" }}>

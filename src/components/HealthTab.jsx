@@ -95,7 +95,7 @@ export default function HealthTab({
                 ? `${name} feels seen. Stay consistent.`
                 : healthScore >= 50
                 ? "Getting there — small actions add up."
-                : "Time to step up. Start with today."}
+                : "Quiet week. Today is a good day to pick it up again."}
             </div>
           </div>
         ) : (
@@ -120,7 +120,7 @@ export default function HealthTab({
       {isPremium && (
         <div style={{ display: "flex", gap: 8, alignItems: "flex-start", padding: "0 4px", margin: "4px 0 14px", fontSize: 13, lineHeight: 1.5, color: T.muted }}>
           <Icon name="info" size={16} style={{ marginTop: 2 }} />
-          <span>Your score reflects how consistent your attention is. It says nothing about the worth of your relationship.</span>
+          <span>This score counts what you do here. The real progress happens with her, not on this screen.</span>
         </div>
       )}
 

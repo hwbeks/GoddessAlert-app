@@ -86,32 +86,32 @@ const QUESTIONS = [
 
 const CATEGORY_FEEDBACK = {
   attentiveness: {
-    low: "She often feels unseen. Small shifts in attention can change everything.",
+    low: "This is where small changes make the biggest difference.",
     mid: "You notice more than most — there's still room to go deeper.",
     high: "You're tuned in. Keep that awareness sharp.",
   },
   gestures: {
     low: "Unexpected gestures are relationship fuel. Start small — it adds up.",
-    mid: "You show up sometimes. Consistency is what she'll remember.",
+    mid: "You show up sometimes. Doing it more often is what makes it count.",
     high: "You understand that actions speak. Keep going.",
   },
   presence: {
-    low: "Being physically there isn't the same as being present. She notices.",
+    low: "Being there isn't always the same as being present. Good news: that's easy to practise.",
     mid: "You're getting there. The moments you're fully present matter most.",
     high: "Full presence is rare. You're giving her something real.",
   },
   awareness: {
-    low: "Forgetting important dates sends a signal — even if you don't mean it.",
+    low: "Dates slip by. That's what the reminders are for.",
     mid: "You remember what matters most. Let's sharpen the rest.",
     high: "You pay attention to her world. That's one of the most loving things you can do.",
   },
   priority: {
-    low: "She may feel she comes last. It's worth asking yourself why.",
+    low: "Life gets busy. Making her feel like a priority starts with small, deliberate choices.",
     mid: "You prioritise her when it counts — but she may want to feel it more consistently.",
     high: "She knows she matters to you. That's the foundation of everything.",
   },
   appreciation: {
-    low: "Gratitude unexpressed is gratitude unfelt. Say it out loud.",
+    low: "You probably appreciate more than you say. Saying it out loud is the easy win.",
     mid: "You appreciate her — make sure she hears it more often.",
     high: "You make her feel seen and valued. Don't stop.",
   },
@@ -124,7 +124,7 @@ function getFeedback(category, value) {
 }
 
 function getScoreColor(value) {
-  if (value <= 2) return T.red;
+  if (value <= 2) return T.signalText; // groeigebied: actiepunt, geen oordeel (rood alleen voor fouten)
   if (value <= 3) return T.accent;
   return T.green;
 }
@@ -247,6 +247,7 @@ export default function SelfAssessmentScreen({ onDone, onSkip }) {
           <div style={{ fontSize: 12, color: T.muted, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>Your results</div>
           <div style={{ fontSize: 48, color: T.accent, fontWeight: "bold", marginBottom: 4 }}>{percentage}%</div>
           <div style={{ fontSize: 13, color: T.muted }}>overall attentiveness score</div>
+          <div style={{ fontSize: 13, color: T.muted, marginTop: 10, lineHeight: 1.5 }}>This is a snapshot, not a verdict. It helps the app pick tips that fit you.</div>
         </div>
 
         <div style={{ padding: "0 0 24px" }}>

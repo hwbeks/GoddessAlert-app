@@ -50,9 +50,10 @@ export default function GrowthNote({ categoryTag, onOpenProfile }) {
     <div style={{ background: T.bg, borderRadius: 12, padding: "12px 14px", marginTop: 14 }}>
       <div style={{ fontSize: 14, color: T.text, display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
         <Icon name="check" size={16} color={T.green} strokeWidth={2.5} />
-        Done. This gesture builds your {category.label}.
+        Done. The tick is for you. The gesture is for her.
       </div>
-      <div style={{ fontSize: 13, color: standing?.kind === "growth" ? T.signalText : T.muted, marginTop: 4, lineHeight: 1.5 }}>{detail}</div>
+      <div style={{ fontSize: 13, color: T.muted, marginTop: 4, lineHeight: 1.5 }}>This one builds your {category.label}.</div>
+      <div style={{ fontSize: 13, color: standing?.kind === "growth" ? T.signalText : T.muted, marginTop: 2, lineHeight: 1.5 }}>{detail}</div>
       <button
         onClick={onOpenProfile}
         style={{ marginTop: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: T.font, fontSize: 13, fontWeight: 600, color: T.blue, display: "flex", alignItems: "center", gap: 4 }}
