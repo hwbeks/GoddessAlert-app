@@ -83,6 +83,7 @@ serve(async (req) => {
         .from("tips")
         .select(TIP_COLUMNS)
         .eq("status", "active")
+        .eq("tip_type", "daily")
         .neq("id", dailyTip.id)
         .limit(20);
 
@@ -148,7 +149,8 @@ serve(async (req) => {
   const { data: allTips } = await supabase
     .from("tips")
     .select(TIP_COLUMNS)
-    .eq("status", "active");
+    .eq("status", "active")
+    .eq("tip_type", "daily"); // herstel-tips (tip_type 'repair') nooit als tip van de dag
 
   if (!allTips || allTips.length === 0) {
     return new Response(JSON.stringify({ tips: [] }), { status: 200, headers: corsHeaders });
@@ -205,7 +207,8 @@ serve(async (req) => {
       const { data: fallbackTips } = await supabase
         .from("tips")
         .select(TIP_COLUMNS)
-        .eq("status", "active");
+        .eq("status", "active")
+        .eq("tip_type", "daily");
 
       sortedTips = (fallbackTips || [])
         .filter((t) => !downIds.has(t.id))

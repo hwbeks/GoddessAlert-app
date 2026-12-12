@@ -4,6 +4,7 @@ import { T, css } from "../theme";
 import TheCode from "./TheCode";
 import Icon from "./Icon";
 import { CATEGORIES, standingOf } from "../categories";
+import { REACTIONS, localDate } from "../reactions";
 
 // Groeigebied in de signaalkleur: een actiepunt, geen oordeel (daarom geen rood).
 const STANDING_COLOR = { growth: T.signal, strength: T.green, steady: T.blue };
@@ -56,24 +57,16 @@ export default function HealthTab({
       if (assessmentData) setAssessment(assessmentData);
       setLoaded(true);
 
-      // Partner reacties — laatste 30 dagen
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      const thirtyDaysAgoDate = thirtyDaysAgo.toISOString().split("T")[0];
-
+      // Haar reacties (tips, To-do's en gebeurtenissen) van de laatste 30 dagen; zie src/reactions.js.
       const { data: reactions } = await supabase
-        .from("reminders")
-        .select("partner_reaction")
+        .from("partner_reactions")
+        .select("reaction")
         .eq("user_id", user.id)
-        .not("partner_reaction", "is", null)
-        .gte("date", thirtyDaysAgoDate);
+        .gte("occurred_on", localDate(30));
 
       if (reactions && reactions.length > 0) {
-        setPartnerReactions({
-          positive: reactions.filter(r => r.partner_reaction === 3).length,
-          neutral:  reactions.filter(r => r.partner_reaction === 2).length,
-          negative: reactions.filter(r => r.partner_reaction === 1).length,
-        });
+        const count = (v) => reactions.filter((r) => r.reaction === v).length;
+        setPartnerReactions({ 3: count(3), 2: count(2), 1: count(1), 0: count(0), total: reactions.length });
       }
     }
 
@@ -216,33 +209,22 @@ export default function HealthTab({
       )}
 
       {/* ── PARTNER REACTIES (premium only) ── */}
-      {isPremium && partnerReactions && (partnerReactions.positive + partnerReactions.neutral + partnerReactions.negative) > 0 && (
+      {/* Haar reacties: zijn eigen spiegel, neutraal weergegeven en buiten de score. */}
+      {isPremium && (
         <div style={{ marginTop: 24 }}>
           <div style={css.sectionTitle}>Her Reactions — Last 30 Days</div>
           <div style={css.card}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <div style={{ fontSize: 14, color: T.text }}>She loved it</div>
-              <div style={{ fontSize: 14, fontWeight: "bold", color: T.green }}>{partnerReactions.positive}x</div>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <div style={{ fontSize: 14, color: T.text }}>She noticed</div>
-              <div style={{ fontSize: 14, fontWeight: "bold", color: T.accent }}>{partnerReactions.neutral}x</div>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ fontSize: 14, color: T.text }}>Missed the mark</div>
-              <div style={{ fontSize: 14, fontWeight: "bold", color: T.red }}>{partnerReactions.negative}x</div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isPremium && (!partnerReactions || (partnerReactions.positive + partnerReactions.neutral + partnerReactions.negative) === 0) && (
-        <div style={{ marginTop: 24 }}>
-          <div style={css.sectionTitle}>Her Reactions</div>
-          <div style={{ ...css.card, textAlign: "center" }}>
-            <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.6 }}>
-              Complete reminders and rate her reaction — her feedback will appear here.
-            </div>
+            {partnerReactions ? REACTIONS.filter(({ value }) => value !== 0 || partnerReactions[0] > 0).map(({ value, label }, i, list) => (
+              <div key={value} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: i < list.length - 1 ? 10 : 0 }}>
+                <div style={{ fontSize: 14, color: T.text }}>{label}</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{partnerReactions[value]}x</div>
+              </div>
+            )) : (
+              <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, textAlign: "center" }}>
+                After a tip, a to-do or a date, the app asks how she reacted. Your answers show up here.
+              </div>
+            )}
+            <div style={{ fontSize: 11, color: T.faint, marginTop: 12 }}>Only you see this. It doesn't change your score.</div>
           </div>
         </div>
       )}

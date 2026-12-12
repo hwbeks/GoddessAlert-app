@@ -4,6 +4,7 @@ import { T, css } from "../theme";
 import FirstAidKit from "./FirstAidKit";
 import Icon from "./Icon";
 import GrowthNote from "./GrowthNote";
+import ReactionPrompt from "./ReactionPrompt";
 
 function daysUntil(dateStr) {
   const today = new Date();
@@ -179,6 +180,9 @@ useEffect(() => {
           </div>
         )}
       </div>
+
+      {/* ── Gisteren: hoe reageerde ze? (hooguit één vraag per dag) ── */}
+      <ReactionPrompt events={events} />
 
       {/* ── Today's Gesture ── */}
       <div style={{ ...css.sectionTitle, marginTop: 16 }}>Today's Gesture</div>

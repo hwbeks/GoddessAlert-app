@@ -249,7 +249,7 @@ async function dailyTips(db: Db, now: Date): Promise<number> {
   const userIds: string[] = prefs.map((p: Db) => p.user_id);
 
   // Alles in één keer: tips, abonnementen, assessments, streaks, geziene en afgekeurde tips.
-  const { data: activeTips } = await db.from("tips").select("id, content, category_tag, difficulty").eq("status", "active");
+  const { data: activeTips } = await db.from("tips").select("id, content, category_tag, difficulty").eq("status", "active").eq("tip_type", "daily");
   const tips: Db[] = activeTips ?? [];
   const subs = new Map((await selectIn(db, "subscriptions", "user_id, status", "user_id", userIds)).map((s) => [s.user_id, s.status]));
   const assessments = await latestAssessments(db, userIds);

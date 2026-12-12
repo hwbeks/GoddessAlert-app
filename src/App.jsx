@@ -2,6 +2,7 @@ import { supabase } from "./supabase";
 import TheCode from "./components/TheCode";
 import EventsTab from "./components/EventsTab";
 import LoginScreen from "./components/LoginScreen";
+import { localDate, nudgeFor, saveReaction } from "./reactions";
 import SettingsTab from "./components/SettingsTab";
 import RemindersTab from "./components/RemindersTab";
 import HealthTab from "./components/HealthTab";
@@ -393,25 +394,19 @@ function MainApp({ partnerData }) {
 
       const { data: remindersData } = await supabase
         .from("reminders")
-        .select("done, date, partner_reaction")
+        .select("done, date")
         .eq("user_id", user.id)
         .gte("date", sevenDaysAgoDate);
 
       if (remindersData && remindersData.length > 0) {
+        // Haar reactie telt bewust niet mee (besluit founder 2026-12-12): de score meet wat hij doet,
+        // de reacties zijn zijn eigen spiegel op Progress.
         let reminderPoints = 0;
-        let reactionPoints = 0;
-
         for (const r of remindersData) {
           if (r.done) reminderPoints += 2;
           else reminderPoints -= 1;
-
-          if (r.partner_reaction === 3) reactionPoints += 4;
-          else if (r.partner_reaction === 2) reactionPoints += 1;
-          else if (r.partner_reaction === 1) reactionPoints -= 3;
         }
-
         score += Math.min(8, Math.max(-6, reminderPoints));
-        score += Math.min(8, Math.max(-6, reactionPoints));
       }
 
       const hasCheckin = checkins && checkins.length > 0;
@@ -419,8 +414,7 @@ function MainApp({ partnerData }) {
         score = Math.min(score, 75);
       }
 
-      const hasPositiveReaction = remindersData?.some(r => r.partner_reaction === 3);
-      if (score > 88 && (currentStreak < 30 || !hasPositiveReaction)) {
+      if (score > 88 && currentStreak < 30) {
         score = Math.min(score, 88);
       }
 
@@ -669,32 +663,15 @@ function MainApp({ partnerData }) {
     else setPendingReactionId(null);
   }
 
-  async function saveReaction(id, reaction) {
-    await supabase.from("reminders").update({ partner_reaction: reaction }).eq("id", id);
-    setReminders((r) => r.map((x) => (x.id === id ? { ...x, partner_reaction: reaction } : x)));
+  // Reactie bij een afgevinkte To-do (zie src/reactions.js). De dag is de dag van afvinken.
+  async function saveReminderReaction(id, reaction) {
     setPendingReactionId(null);
-    setScoreVersion((v) => v + 1);
-
-    if (reaction === 1) {
-      const { data: repairTips } = await supabase
-        .from("tips")
-        .select("content")
-        .eq("category_tag", "repair")
-        .eq("status", "active")
-        .eq("language", "en");
-
-      if (repairTips && repairTips.length > 0) {
-        const random = repairTips[Math.floor(Math.random() * repairTips.length)];
-        setNudgeMessage(random.content);
-      } else {
-        setNudgeMessage("This is a moment that matters. Take a breath and reach out to her.");
-      }
-    } else {
-      const nudges = { 2: "She notices more than you think.", 3: "This is exactly why you do this." };
-      setNudgeMessage(nudges[reaction]);
+    await saveReaction({ source: "reminder", sourceId: id, occurredOn: localDate(0), reaction });
+    const message = await nudgeFor(reaction);
+    if (message) {
+      setNudgeMessage(message);
+      setTimeout(() => setNudgeMessage(null), 6000);
     }
-
-    setTimeout(() => setNudgeMessage(null), 6000);
   }
 
   const healthScore = score;
@@ -774,7 +751,8 @@ function MainApp({ partnerData }) {
             reminders={reminders}
             setReminders={setReminders}
             toggleReminder={toggleReminder}
-            saveReaction={saveReaction}
+            saveReaction={saveReminderReaction}
+            skipReaction={() => setPendingReactionId(null)}
             pendingReactionId={pendingReactionId}
             nudgeMessage={nudgeMessage}
             isPremium={isPremium()}

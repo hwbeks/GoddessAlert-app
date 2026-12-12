@@ -3,18 +3,15 @@ import { supabase } from "../supabase";
 import { T, css } from "../theme";
 import UpsellPrompt from "./UpsellPrompt";
 import Icon from "./Icon";
+import { REACTIONS } from "../reactions";
 
-const REACTIONS = [
-  { label: "Missed the mark", value: 1 },
-  { label: "She noticed", value: 2 },
-  { label: "She loved it", value: 3 },
-];
 
 export default function RemindersTab({
   reminders,
   setReminders,
   toggleReminder,
   saveReaction,
+  skipReaction,
   pendingReactionId,
   nudgeMessage,
   isPremium,
@@ -131,7 +128,10 @@ export default function RemindersTab({
   return (
     <div style={{ padding: "8px 24px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-        <div style={css.sectionTitle}>My Reminders</div>
+        <div>
+          <div style={{ ...css.sectionTitle, marginBottom: 2 }}>My Reminders</div>
+          <div style={{ fontSize: 13, color: T.muted, padding: "0 4px" }}>Things for her, or for the two of you.</div>
+        </div>
         <button
           onClick={handleAddClick}
           style={{ background: T.accent, color: T.onAccent, border: "none", borderRadius: 20, padding: "5px 14px", fontWeight: "bold", fontSize: 12, cursor: "pointer", fontFamily: T.font }}
@@ -179,6 +179,7 @@ export default function RemindersTab({
                         {label}
                       </button>
                     ))}
+                    <button onClick={skipReaction} style={{ fontSize: 13, fontFamily: T.font, background: "transparent", color: T.muted, border: "none", cursor: "pointer", padding: "8px 6px" }}>Not about her</button>
                   </div>
                 </div>
               )}
@@ -210,6 +211,7 @@ export default function RemindersTab({
                           {label}
                         </button>
                       ))}
+                      <button onClick={(e) => { e.stopPropagation(); skipReaction(); }} style={{ fontSize: 13, fontFamily: T.font, background: "transparent", color: T.muted, border: "none", cursor: "pointer", padding: "8px 6px" }}>Not about her</button>
                     </div>
                   </div>
                 )}
@@ -230,11 +232,11 @@ export default function RemindersTab({
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ fontSize: 20, fontWeight: "bold", color: T.accent, marginBottom: 6 }}>New Reminder</div>
-            <div style={{ fontSize: 13, color: T.muted, marginBottom: 18 }}>Set a personal reminder for yourself.</div>
+            <div style={{ fontSize: 13, color: T.muted, marginBottom: 18 }}>Something you want to do for her, or for the two of you.</div>
             <label style={{ fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" }}>What do you need to do?</label>
             <input
               style={css.input}
-              placeholder="e.g. Take out the rubbish"
+              placeholder="e.g. Book that restaurant she mentioned"
               value={newReminder.title}
               onChange={(e) => setNewReminder((r) => ({ ...r, title: e.target.value }))}
             />
