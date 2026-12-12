@@ -1,4 +1,4 @@
-// "Plan it": een tip, weekthema of idee als To-do inplannen, met dag en tijd.
+// "Set a reminder" (eerder "Plan it"): een tip, weekthema of idee als To-do inplannen, met dag en tijd.
 // De To-do onthoudt waar hij vandaan komt (reminders.tip_id / weekly_progress_id): afvinken telt
 // dan als gedaan voor de tip of als stap in de challenge. Telt niet mee voor de gratis limiet.
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { localDate } from "../reactions";
 
 const labelStyle = { fontSize: 12, color: T.muted, letterSpacing: 1, textTransform: "uppercase", marginBottom: 6, display: "block" };
 
-export default function PlanItSheet({ title, tipId = null, weeklyProgressId = null, onClose, onSaved }) {
+export default function PlanItSheet({ title, heading = "Set a reminder", tipId = null, weeklyProgressId = null, onClose, onSaved }) {
   const [text, setText] = useState(title);
   const [date, setDate] = useState(localDate(-1));
   const [time, setTime] = useState("19:00");
@@ -34,7 +34,7 @@ export default function PlanItSheet({ title, tipId = null, weeklyProgressId = nu
   return (
     <div style={{ ...css.modal, alignItems: "flex-end", overflowY: "auto" }} onClick={onClose}>
       <div style={{ ...css.modalBox, borderRadius: "20px 20px 0 0" }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ fontSize: 20, fontWeight: "bold", color: T.text, marginBottom: 6 }}>Plan it</div>
+        <div style={{ fontSize: 20, fontWeight: "bold", color: T.text, marginBottom: 6 }}>{heading}</div>
         <div style={{ fontSize: 13, color: T.muted, marginBottom: 16 }}>Pick a moment. We'll remind you, and it shows up in your To-do.</div>
         <label style={labelStyle}>What</label>
         <textarea style={{ ...css.input, minHeight: 72, resize: "vertical", fontFamily: T.font }} value={text} onChange={(e) => setText(e.target.value)} />

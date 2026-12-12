@@ -45,7 +45,7 @@ export default function HomeTab({
   onOpenTodo,
 }) {
   const currentTip = tips.length > 0 ? tips[tipIndex % tips.length] : null;
-  // "Plan it": is deze tip of dit weekthema al als open To-do ingepland?
+  // "Set a reminder": is deze tip of dit weekthema al als open To-do ingepland?
   const plannedTip = currentTip ? reminders.find((r) => r.tip_id === currentTip.id && !r.done) : null;
   const plannedWeek = week ? reminders.filter((r) => r.weekly_progress_id === week.id && !r.done).length : 0;
   const fmtPlanned = (r) => new Date(r.date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" }) + ", " + String(r.time).slice(0, 5);
@@ -223,9 +223,9 @@ useEffect(() => {
 )}
           {!plannedTip && <button style={{ marginTop: 14, width: "100%", height: 48, background: T.accent, color: T.onAccent, border: "none", borderRadius: 12, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }} onClick={() => setGestureDone(true)}><Icon name="check" size={20} />Done</button>}
           {plannedTip ? (
-            <button onClick={onOpenTodo} style={{ marginTop: 10, width: "100%", height: 44, background: T.accentSoft, color: T.accent, border: "none", borderRadius: 12, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="calendar" size={18} />Planned for {fmtPlanned(plannedTip)}<Icon name="chevron" size={16} /></button>
+            <button onClick={onOpenTodo} style={{ marginTop: 10, width: "100%", height: 44, background: T.accentSoft, color: T.accent, border: "none", borderRadius: 12, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="calendar" size={18} />Reminder set: {fmtPlanned(plannedTip)}<Icon name="chevron" size={16} /></button>
           ) : (
-            <button onClick={() => onPlan(currentTip.content, { tipId: currentTip.id })} style={{ marginTop: 10, width: "100%", height: 44, background: T.card, color: T.text, border: `1px solid ${T.border}`, borderRadius: 12, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="calendar" size={18} />Plan it</button>
+            <button onClick={() => onPlan(currentTip.content, { tipId: currentTip.id })} style={{ marginTop: 10, width: "100%", height: 44, background: T.card, color: T.text, border: `1px solid ${T.border}`, borderRadius: 12, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="bell" size={18} />Set a reminder</button>
           )}
         </div>
       )}

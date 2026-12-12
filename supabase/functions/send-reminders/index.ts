@@ -325,7 +325,7 @@ async function dailyTips(db: Db, now: Date, clock: Clock): Promise<number> {
     const unsub = await unsubscribeLink(userId, "tips");
     const focusHtml = focus
       ? label("This week") + box(escapeHtml(theme.task) + (theme.target ? ` (0/${theme.target})` : "")) +
-        muted("Plan your moments in the app, so they don't slip by.")
+        muted("Set a reminder in the app, so it doesn't slip by.")
       : "";
     const tipHtml = tip ? label("Today's idea") + box(escapeHtml(tip.content)) : "";
     await sendMail({

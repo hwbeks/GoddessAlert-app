@@ -1,4 +1,6 @@
-// Blok "This week" op Home: het weekthema, voortgang, halverwege-vraag, ideeën en "Plan it".
+// Blok "This week" op Home. Eerst kiezen (I'm in / Lighter version / Not this week, besluit
+// founder 2026-12-12: een aangenomen opdracht voer je eerder uit), dan voortgang, halverwege-vraag,
+// ideeën en "Set a reminder".
 // Alles privé (weekly_progress, RLS eigen rijen). Toon: docs/toon.md.
 import { useState } from "react";
 import { T } from "../theme";
@@ -23,15 +25,58 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
   const target = targetOf(week);
   const done = isComplete(week);
   const today = new Date().getDay();
-  const askMidweek = !done && !week.midweek && (today === 0 || today >= 3);
+  const accepted = !!week.accepted_at || week.count > 0 || done;
+  const askMidweek = accepted && !done && !week.midweek && (today === 0 || today >= 3);
 
   async function change(fn) { setWeek(await fn()); }
 
-  return (
-    <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "20px 18px", marginBottom: 10 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.7, textTransform: "uppercase", color: T.accent, display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-        {cat && <Icon name={cat.icon} size={15} />}This week · {cat?.label || theme.category_tag}
+  // Aannemen en meteen de momenten inplannen.
+  async function accept(lighter) {
+    const next = await updateWeek(week, { accepted_at: new Date().toISOString(), skipped_at: null, lighter });
+    setWeek(next);
+    onPlan(theme.task, { weeklyProgressId: week.id, heading: "When will you do it?" });
+  }
+
+  const header = (
+    <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.7, textTransform: "uppercase", color: T.accent, display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+      {cat && <Icon name={cat.icon} size={15} />}This week · {cat?.label || theme.category_tag}
+    </div>
+  );
+  const card = { background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "20px 18px", marginBottom: 10 };
+  const primary = { width: "100%", height: 46, background: T.accent, color: T.onAccent, border: "none", borderRadius: 12, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: T.font };
+
+  // Niet deze week: rustig ingeklapt, altijd terug te halen.
+  if (week.skipped_at && !accepted) {
+    return (
+      <div style={{ ...card, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <div style={{ fontSize: 14, color: T.muted }}>This week: {theme.title}. Skipped, and that's fine.</div>
+        <button onClick={() => change(() => updateWeek(week, { skipped_at: null }))} style={{ ...smallBtn, flexShrink: 0 }}>Show</button>
       </div>
+    );
+  }
+
+  // Nog niet gekozen.
+  if (!accepted) {
+    return (
+      <div style={card}>
+        {header}
+        <div style={{ fontSize: 17, fontWeight: 600, color: T.text, marginBottom: 6 }}>{theme.title}</div>
+        <div style={{ fontSize: 15, color: T.text, lineHeight: 1.5 }}>{theme.task}</div>
+        <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.5, marginTop: 8 }}>{theme.why}</div>
+        <button style={{ ...primary, marginTop: 16 }} onClick={() => accept(false)}>I'm in</button>
+        <button onClick={() => accept(true)} style={{ ...smallBtn, width: "100%", marginTop: 10, padding: "10px 12px", textAlign: "left", borderRadius: 12 }}>
+          <div style={{ fontWeight: 600 }}>Lighter version</div>
+          <div style={{ fontSize: 13, color: T.muted, marginTop: 2 }}>{theme.lighter}</div>
+        </button>
+        <button onClick={() => change(() => updateWeek(week, { skipped_at: new Date().toISOString() }))}
+          style={{ marginTop: 12, width: "100%", background: "transparent", border: "none", color: T.muted, fontSize: 13, cursor: "pointer", fontFamily: T.font }}>Not this week</button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={card}>
+      {header}
       <div style={{ fontSize: 17, fontWeight: 600, color: T.text, marginBottom: 6 }}>{theme.title}</div>
       <div style={{ fontSize: 15, color: T.text, lineHeight: 1.5, textDecoration: done ? "line-through" : "none", opacity: done ? 0.6 : 1 }}>{theme.task}</div>
       {week.lighter && !done && (
@@ -53,7 +98,11 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
           })}
           <span style={{ fontSize: 13, color: T.muted, marginLeft: 4 }}>{Math.min(week.count, target)}/{target}</span>
         </div>
-      ) : (
+      ) : null}
+      {theme.kind === "challenge" && !done && (
+        <div style={{ fontSize: 12, color: T.muted, marginTop: 8 }}>Tap a circle each time you've done it. Ticking a reminder in To-do counts too.</div>
+      )}
+      {theme.kind !== "challenge" && (
         <button onClick={() => change(() => updateWeek(week, { completed_at: done ? null : new Date().toISOString() }))}
           style={{ ...smallBtn, marginTop: 14, display: "inline-flex", alignItems: "center", gap: 6, borderColor: done ? T.green : T.border, color: done ? T.green : T.text }}>
           <Icon name="check" size={16} />{done ? "Done this week" : "Mark as done"}
@@ -64,8 +113,8 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
 
       {!done && (
         <button onClick={() => onPlan(theme.task, { weeklyProgressId: week.id })}
-          style={{ marginTop: 14, width: "100%", height: 44, background: T.accent, color: T.onAccent, border: "none", borderRadius: 12, fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-          <Icon name="calendar" size={18} />{plannedCount > 0 ? `Plan another moment (${plannedCount} planned)` : "Plan your moments"}
+          style={{ marginTop: 14, width: "100%", height: 44, background: plannedCount > 0 ? T.accentSoft : T.accent, color: plannedCount > 0 ? T.accent : T.onAccent, border: "none", borderRadius: 12, fontWeight: 600, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <Icon name="bell" size={18} />{plannedCount > 0 ? `${plannedCount} ${plannedCount === 1 ? "reminder" : "reminders"} set · Add another` : "Set a reminder"}
         </button>
       )}
 
@@ -100,7 +149,7 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan }) {
             <div key={idea} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 0", borderTop: `1px solid ${T.border}` }}>
               <div style={{ flex: 1, fontSize: 14, color: T.text, lineHeight: 1.45 }}>{idea}</div>
               {!done && (
-                <button onClick={() => onPlan(idea, { weeklyProgressId: week.id })} style={{ ...smallBtn, padding: "6px 10px", fontSize: 12, flexShrink: 0 }}>Plan it</button>
+                <button onClick={() => onPlan(idea, { weeklyProgressId: week.id })} style={{ ...smallBtn, padding: "6px 10px", fontSize: 12, flexShrink: 0 }}>Set a reminder</button>
               )}
             </div>
           ))}

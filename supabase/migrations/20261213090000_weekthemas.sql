@@ -65,6 +65,8 @@ create table public.weekly_progress (
   completed_at timestamptz,
   midweek      text check (midweek in ('going_well','hard','not_started')),
   lighter      boolean not null default false,
+  accepted_at  timestamptz,                         -- "I'm in" (of "Lighter version")
+  skipped_at   timestamptz,                         -- "Not this week": blok ingeklapt, geen oordeel
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   unique (user_id, week_start)
@@ -77,7 +79,7 @@ create policy "Eigen weken bijwerken" on public.weekly_progress for update to au
 create policy "Eigen weken verwijderen" on public.weekly_progress for delete to authenticated using ((select auth.uid()) = user_id);
 revoke all on public.weekly_progress from anon, authenticated;
 grant select, delete on public.weekly_progress to authenticated;
-grant update (count, completed_at, midweek, lighter, updated_at) on public.weekly_progress to authenticated;
+grant update (count, completed_at, midweek, lighter, accepted_at, skipped_at, updated_at) on public.weekly_progress to authenticated;
 
 -- Thema van deze week; maakt de rij aan als die er nog niet is. Volgorde: de gebieden van het
 -- laatste assessment, laagste eerst, met het groeigebied twee keer per ronde van zeven weken;

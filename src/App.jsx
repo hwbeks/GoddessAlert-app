@@ -283,7 +283,7 @@ function MainApp({ partnerData }) {
   const [week, setWeek] = useState(null);
   const [tipSchedule, setTipSchedule] = useState({ ideaToday: true, nextIdeaDate: null });
   const [tipFrequency, setTipFrequency] = useState(undefined); // undefined = laden, null = nog niet gekozen
-  const [planIt, setPlanIt] = useState(null); // { title, tipId?, weeklyProgressId? }
+  const [planIt, setPlanIt] = useState(null); // { title, heading?, tipId?, weeklyProgressId? }
   const [nudgeMessage, setNudgeMessage] = useState(null);
   const [showFirstAidKit, setShowFirstAidKit] = useState(false);
 
@@ -885,6 +885,7 @@ function MainApp({ partnerData }) {
       {planIt && (
         <PlanItSheet
           title={planIt.title}
+          heading={planIt.heading}
           tipId={planIt.tipId}
           weeklyProgressId={planIt.weeklyProgressId}
           onClose={() => setPlanIt(null)}
