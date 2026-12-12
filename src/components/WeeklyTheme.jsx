@@ -35,7 +35,10 @@ export default function WeeklyTheme({ week, setWeek, plannedCount, onPlan, onOpe
   const today = new Date().getDay();
   const free = openSlots(week, plannedCount);
   const accepted = !!week.accepted_at || week.count > 0 || done;
-  const askMidweek = accepted && !done && !week.midweek && (today === 0 || today >= 3);
+  // Halverwege-vraag alleen op woensdag en donderdag, en alleen als de opdracht vóór vandaag is
+  // aangenomen (besluit founder 2026-12-12: niet standaard in beeld, alleen als het echt halverwege is).
+  const acceptedBeforeToday = week.accepted_at && new Date(week.accepted_at).toLocaleDateString("en-CA") < new Date().toLocaleDateString("en-CA");
+  const askMidweek = acceptedBeforeToday && !done && !week.midweek && (today === 3 || today === 4);
 
   async function change(fn) { setWeek(await fn()); }
 
