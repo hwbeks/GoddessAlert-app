@@ -12,6 +12,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient } from "../_shared/admin-client.ts";
 import { rejectUnlessCron } from "../_shared/cron-auth.ts";
 import { unsubscribeLink } from "../_shared/unsubscribe.ts";
+import { isIdeaDay } from "../_shared/frequency.ts";
 import { APP_URL, box, button, escapeHtml, footnote, heading, label, layout, link, muted, row, sendMail, text } from "../_shared/mail.ts";
 import {
   candidateTimes, emailLookup, groupBy, latestAssessments, localClock, selectIn, streaksFor, timezonesFor, utcDate,
@@ -35,7 +36,7 @@ serve(async (req) => {
   const sentReminders = await todoReminders(db, now, clock);
   const sentEvents = now.getUTCMinutes() === 0 ? await eventReminders(db, clock) : 0;
   const sentNudges = await weeklyNudges(db, now, clock);
-  const sentTipEmails = utcTime === DAILY_UTC ? await dailyTips(db, now) : 0;
+  const sentTipEmails = utcTime === DAILY_UTC ? await dailyTips(db, now, clock) : 0;
   const sentSummaries = utcTime === DAILY_UTC ? await weeklySummaries(db, now, clock) : 0;
 
   return new Response(
@@ -240,13 +241,20 @@ function weakestArea(assessment: Db): string {
 
 const pick = <T>(list: T[]): T | null => list.length ? list[Math.floor(Math.random() * list.length)] : null;
 
-async function dailyTips(db: Db, now: Date): Promise<number> {
+// 2026-12-13: weekthema's. Op maandag (lokaal) "This week's focus": het thema van de week, met
+// het idee van vandaag als het een ideeëndag is. Andere dagen alleen een idee op de dagen van de
+// gekozen frequentie (user_preferences.tip_frequency, _shared/frequency.ts); ideeën uit het gebied
+// van de week gaan voor. Geen aparte aankondigingsmail (discretie).
+async function dailyTips(db: Db, now: Date, clock: Clock): Promise<number> {
   const { data: prefs } = await db
     .from("user_preferences")
-    .select("user_id")
+    .select("user_id, timezone, tip_frequency")
     .eq("notify_tip_email", true);
   if (!prefs?.length) return 0;
+  const prefOf = new Map<string, Db>(prefs.map((p: Db) => [p.user_id, p]));
   const userIds: string[] = prefs.map((p: Db) => p.user_id);
+  const { data: themeRows } = await db.from("weekly_themes").select("id, category_tag, title, task, target");
+  const themes = new Map<string, Db>((themeRows ?? []).map((t: Db) => [t.id, t]));
 
   // Alles in één keer: tips, abonnementen, assessments, streaks, geziene en afgekeurde tips.
   const { data: activeTips } = await db.from("tips").select("id, content, category_tag, difficulty").eq("status", "active").eq("tip_type", "daily");
@@ -264,6 +272,14 @@ async function dailyTips(db: Db, now: Date): Promise<number> {
   let sent = 0;
 
   for (const userId of userIds) {
+    const local = clock(prefOf.get(userId)?.timezone);
+    const monday = local.dayIndex === 1;
+    const ideaDay = isIdeaDay(prefOf.get(userId)?.tip_frequency, local.date);
+    if (!monday && !ideaDay) continue;
+    // Thema van deze week (maakt de week aan; één aanroep per gebruiker, alleen om 06:00 UTC).
+    const { data: week } = await db.rpc("ensure_week", { p_user: userId, p_today: local.date });
+    const theme = week?.theme_id ? themes.get(week.theme_id) : null;
+
     const status = subs.get(userId);
     const isPremium = status === "active" || status === "trialing";
     const assessment = assessments.get(userId);
@@ -282,7 +298,8 @@ async function dailyTips(db: Db, now: Date): Promise<number> {
     const easyEnough = (t: Db) => t.difficulty != null && t.difficulty <= maxDifficulty;
 
     let tip: Db = null;
-    if (isPremium && assessment) {
+    if (theme) tip = pick(tips.filter((t) => t.category_tag === theme.category_tag && easyEnough(t) && fresh(t)));
+    if (!tip && isPremium && assessment) {
       const area = weakestArea(assessment);
       tip = pick(tips.filter((t) => t.category_tag === area && easyEnough(t) && fresh(t)));
     }
@@ -298,25 +315,33 @@ async function dailyTips(db: Db, now: Date): Promise<number> {
         .filter((t) => !downIds.has(t.id))
         .sort((a, b) => (lastSeen.get(a.id) ?? 0) - (lastSeen.get(b.id) ?? 0))[0] ?? null;
     }
-    if (!tip) continue;
+    if (!ideaDay) tip = null;
+    const focus = monday && theme;
+    if (!tip && !focus) continue;
 
     const email = await emailOf(userId);
     if (!email) continue;
 
     const unsub = await unsubscribeLink(userId, "tips");
+    const focusHtml = focus
+      ? label("This week") + box(escapeHtml(theme.task) + (theme.target ? ` (0/${theme.target})` : "")) +
+        muted("Plan your moments in the app, so they don't slip by.")
+      : "";
+    const tipHtml = tip ? label("Today's idea") + box(escapeHtml(tip.content)) : "";
     await sendMail({
       to: email,
-      subject: "Today's idea",
+      subject: focus ? "This week's focus" : "Today's idea",
       headers: unsub.headers,
       html: layout({
-        preheader: "One small thing for today.",
-        body: label("Today's idea") + box(escapeHtml(tip.content)) +
+        preheader: focus ? "One thing to work on this week." : "One small thing for today.",
+        body: focusHtml + tipHtml +
           (!isPremium ? muted(`Premium tailors these ideas to the areas you find hardest. ${link("Upgrade", APP_URL)}`) : "") +
           button("Open the app"),
         footer: unsub.footerHtml,
       }),
     });
     sent++;
+    if (!tip) continue;
 
     // Sla de dagelijkse tip op als referentie voor de app.
     await db.from("user_preferences").update({ daily_tip_id: tip.id, daily_tip_date: today }).eq("user_id", userId);

@@ -4,6 +4,7 @@ import { T, css } from "../theme";
 import TheCode from "./TheCode";
 import SelfAssessmentScreen from "./SelfAssessmentScreen";
 import Icon from "./Icon";
+import FrequencyChoice from "./FrequencyChoice";
 
 const REMEASURE_DAYS = 60;
 
@@ -13,6 +14,7 @@ export default function SettingsTab({
   notifyDay, setNotifyDay,
   notifyTime, setNotifyTime,
   notifyTipEmail, setNotifyTipEmail,
+  tipFrequency, setTipFrequency,
   showTheCode, setShowTheCode,
   isPremium,
   onUpgrade,
@@ -174,7 +176,7 @@ export default function SettingsTab({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.border}` }}>
           <div>
             <div style={{ fontSize: 14, color: T.text, display: "flex", alignItems: "center", gap: 8 }}><Icon name="bulb" size={18} color={T.blue} />Ideas by email</div>
-            <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>Receive your personalised tip every morning</div>
+            <div style={{ fontSize: 11, color: T.muted, marginTop: 3 }}>On your idea days, plus the weekly focus on Monday</div>
           </div>
           <div onClick={() => setNotifyTipEmail((v) => !v)} style={{ width: 44, height: 24, borderRadius: 12, background: notifyTipEmail ? T.accent : T.border, position: "relative", cursor: "pointer", flexShrink: 0 }}>
             <div style={{ width: 18, height: 18, borderRadius: "50%", background: T.card, position: "absolute", top: 3, left: notifyTipEmail ? 23 : 3, transition: "left 0.2s" }} />
@@ -189,6 +191,13 @@ export default function SettingsTab({
           </div>
         </div>
       )}
+
+      {/* --- Frequentie van extra ideeën (direct opgeslagen) --- */}
+      <div style={{ ...css.sectionTitle, marginTop: 16 }}>Extra ideas</div>
+      <div style={css.card}>
+        <div style={{ fontSize: 13, color: T.muted, marginBottom: 12 }}>Next to the weekly focus. How often would you like an extra idea?</div>
+        <FrequencyChoice value={tipFrequency} onChange={setTipFrequency} />
+      </div>
 
       {/* --- Check-in schedule --- */}
       <div style={{ ...css.sectionTitle, marginTop: 16 }}>Weekly check-in schedule</div>

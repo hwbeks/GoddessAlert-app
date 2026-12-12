@@ -47,6 +47,9 @@ export default function ReactionPrompt({ events }) {
         .limit(1);
       const tipId = rated?.[0]?.tip_id;
       if (!tipId || done.has(`tip:${tipId}`)) return;
+      // Ingepland via "Plan it" en in To-do afgevinkt: daar is de reactie al gevraagd.
+      const { data: viaTodo } = await supabase.from("reminders").select("id").eq("user_id", user.id).eq("tip_id", tipId).eq("done", true).limit(1);
+      if (viaTodo?.length) return;
       const { data: tip } = await supabase.from("tips").select("content").eq("id", tipId).maybeSingle();
       if (!cancelled && tip) setPrompt({ source: "tip", sourceId: tipId, occurredOn: yesterday, question: "Did she notice?", detail: tip.content });
     }

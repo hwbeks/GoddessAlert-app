@@ -5,6 +5,7 @@ import FirstAidKit from "./FirstAidKit";
 import Icon from "./Icon";
 import GrowthNote from "./GrowthNote";
 import ReactionPrompt from "./ReactionPrompt";
+import WeeklyTheme from "./WeeklyTheme";
 
 function daysUntil(dateStr) {
   const today = new Date();
@@ -36,8 +37,19 @@ export default function HomeTab({
   showFirstAidKit,
   setShowFirstAidKit,
   onOpenProfile,
+  week,
+  setWeek,
+  reminders = [],
+  tipSchedule = { ideaToday: true, nextIdeaDate: null },
+  onPlan,
+  onOpenTodo,
 }) {
   const currentTip = tips.length > 0 ? tips[tipIndex % tips.length] : null;
+  // "Plan it": is deze tip of dit weekthema al als open To-do ingepland?
+  const plannedTip = currentTip ? reminders.find((r) => r.tip_id === currentTip.id && !r.done) : null;
+  const plannedWeek = week ? reminders.filter((r) => r.weekly_progress_id === week.id && !r.done).length : 0;
+  const fmtPlanned = (r) => new Date(r.date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" }) + ", " + String(r.time).slice(0, 5);
+  const nextIdeaDay = tipSchedule.nextIdeaDate ? new Date(tipSchedule.nextIdeaDate + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long" }) : null;
 
   const [daysSinceSignup, setDaysSinceSignup] = useState(null);
   const [assessmentDone, setAssessmentDone] = useState(true);
@@ -108,6 +120,9 @@ useEffect(() => {
 
   return (
     <div style={{ padding: "8px 24px" }}>
+
+      {/* ── Weekthema ── */}
+      <WeeklyTheme week={week} setWeek={setWeek} plannedCount={plannedWeek} onPlan={onPlan} />
 
       {/* ── Dag 2 banner — assessment nudge ── */}
       {showDay2Banner && (
@@ -187,7 +202,13 @@ useEffect(() => {
       {/* ── Today's Gesture ── */}
       <div style={{ ...css.sectionTitle, marginTop: 16 }}>Today's Gesture</div>
 
-      {!gestureDone && !showRatingThanks && tipIndex === 0 && currentTip && (
+      {!tipSchedule.ideaToday && !gestureDone && !showRatingThanks && (
+        <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "20px 18px", marginBottom: 10, fontSize: 14, color: T.muted, lineHeight: 1.6 }}>
+          No extra idea today{nextIdeaDay ? `. The next one comes on ${nextIdeaDay}` : ""}. Your focus for this week is above.
+        </div>
+      )}
+
+      {tipSchedule.ideaToday && !gestureDone && !showRatingThanks && tipIndex === 0 && currentTip && (
         <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "20px 18px", marginBottom: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.7, textTransform: "uppercase", color: T.signalText, display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 4, background: T.signal }} />Idea for today</div>
@@ -200,7 +221,12 @@ useEffect(() => {
     <span>Why this idea? It builds your {currentTip.category_tag.charAt(0).toUpperCase() + currentTip.category_tag.slice(1)}.</span>
   </div>
 )}
-          <button style={{ marginTop: 14, width: "100%", height: 48, background: T.accent, color: T.onAccent, border: "none", borderRadius: 12, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }} onClick={() => setGestureDone(true)}><Icon name="check" size={20} />Done</button>
+          {!plannedTip && <button style={{ marginTop: 14, width: "100%", height: 48, background: T.accent, color: T.onAccent, border: "none", borderRadius: 12, fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }} onClick={() => setGestureDone(true)}><Icon name="check" size={20} />Done</button>}
+          {plannedTip ? (
+            <button onClick={onOpenTodo} style={{ marginTop: 10, width: "100%", height: 44, background: T.accentSoft, color: T.accent, border: "none", borderRadius: 12, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="calendar" size={18} />Planned for {fmtPlanned(plannedTip)}<Icon name="chevron" size={16} /></button>
+          ) : (
+            <button onClick={() => onPlan(currentTip.content, { tipId: currentTip.id })} style={{ marginTop: 10, width: "100%", height: 44, background: T.card, color: T.text, border: `1px solid ${T.border}`, borderRadius: 12, fontWeight: 500, fontSize: 14, cursor: "pointer", fontFamily: T.font, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Icon name="calendar" size={18} />Plan it</button>
+          )}
         </div>
       )}
 
@@ -229,7 +255,7 @@ useEffect(() => {
         </div>
       )}
 
-      {!gestureDone && !showRatingThanks && tipIndex > 0 && (
+      {tipSchedule.ideaToday && !gestureDone && !showRatingThanks && tipIndex > 0 && (
         <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "28px 18px", marginBottom: 10, textAlign: "center" }}>
           <div style={{ marginBottom: 12, display: "flex", justifyContent: "center" }}><Icon name="clock" size={36} color={T.accent} /></div>
           <div style={{ fontSize: 15, color: T.accent, marginBottom: 6 }}>You're all caught up</div>

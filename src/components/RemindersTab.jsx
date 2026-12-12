@@ -117,7 +117,8 @@ export default function RemindersTab({
     });
 
   function handleAddClick() {
-    if (!isPremium && openReminders.length >= 1) {
+    // Ingeplande tips en weekthema's tellen niet mee voor de gratis limiet (besluit founder 2026-12-12).
+    if (!isPremium && openReminders.filter((r) => !r.tip_id && !r.weekly_progress_id).length >= 1) {
       setShowUpsell(true);
     } else {
       setShowUpsell(false);
@@ -168,6 +169,7 @@ export default function RemindersTab({
                 <span style={{ fontSize: 12, color: T.muted, display: "flex", alignItems: "center", gap: 4 }}><Icon name="calendar" size={14} />{new Date(r.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
                 <span style={{ fontSize: 12, color: T.muted, display: "flex", alignItems: "center", gap: 4 }}><Icon name="clock" size={14} />{r.time}</span>
                 {r.repeat !== "never" && <span style={{ fontSize: 11, color: T.accent, background: T.accentSoft, padding: "2px 8px", borderRadius: 10, display: "flex", alignItems: "center", gap: 4 }}><Icon name="refresh" size={12} />{r.repeat}</span>}
+                {(r.weekly_progress_id || r.tip_id) && <span style={{ fontSize: 11, color: T.accent, background: T.accentSoft, padding: "2px 8px", borderRadius: 10, display: "flex", alignItems: "center", gap: 4 }}><Icon name={r.weekly_progress_id ? "target" : "bulb"} size={12} />{r.weekly_progress_id ? "This week's focus" : "Idea"}</span>}
               </div>
               {deleteConfirm(r)}
               {pendingReactionId === r.id && (

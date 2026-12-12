@@ -10,6 +10,10 @@ import HomeTab from "./components/HomeTab";
 import SelfAssessmentScreen from "./components/SelfAssessmentScreen";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Icon from "./components/Icon";
+import PlanItSheet from "./components/PlanItSheet";
+import WhatsNew from "./components/WhatsNew";
+import FrequencyChoice from "./components/FrequencyChoice";
+import { loadWeek, stepCount, updateWeek } from "./weekly";
 import { stripePromise, PRICES } from "./stripe";
 import { useState, useEffect, useCallback } from "react";
 import { T, css } from "./theme";
@@ -33,7 +37,7 @@ function daysUntilDate(isoDate) {
 
 function OnboardingScreen({ onDone, currentUser }) {
   const [step, setStep] = useState(0);
-  const [data, setData] = useState({ herName: "", herBirthday: "", anniversary: "", alertDays: 7, weeklyEmail: false });
+  const [data, setData] = useState({ herName: "", herBirthday: "", anniversary: "", alertDays: 7, weeklyEmail: false, tipFrequency: "three_weekly" });
   const [saving, setSaving] = useState(false);
 
   async function saveAndContinue() {
@@ -80,7 +84,7 @@ function OnboardingScreen({ onDone, currentUser }) {
 
       // Weekmails zijn opt-in: alleen aan als de gebruiker daar in de onboarding voor kiest.
       await supabase.from("user_preferences").upsert(
-        { user_id: user.id, notify_email: data.weeklyEmail, updated_at: new Date().toISOString() },
+        { user_id: user.id, notify_email: data.weeklyEmail, tip_frequency: data.tipFrequency, updated_at: new Date().toISOString() },
         { onConflict: "user_id" }
       );
 
@@ -111,6 +115,7 @@ function OnboardingScreen({ onDone, currentUser }) {
     { icon: "cake", title: `When is ${data.herName || "her"} birthday?`, subtitle: "We'll remind you well before it sneaks up on you.", field: (<><label style={css.label}>Her birthday</label><input style={css.input} type="date" value={data.herBirthday} onChange={(e) => setData((d) => ({ ...d, herBirthday: e.target.value }))} /></>), canNext: data.herBirthday.length > 0 },
     { icon: "ring", title: "Your anniversary?", subtitle: "The date she definitely remembers. Make sure you do too.", field: (<><label style={css.label}>Anniversary date</label><input style={css.input} type="date" value={data.anniversary} onChange={(e) => setData((d) => ({ ...d, anniversary: e.target.value }))} /><button style={{ ...css.btnGhost, marginBottom: 12 }} onClick={() => setStep((s) => s + 1)}>Skip for now</button></>), canNext: true },
     { icon: "clock", title: "How early should we warn you?", subtitle: "You can change this per event later.", field: (<><label style={css.label}>Alert me this many days before</label><div style={{ display: "flex", gap: 10, marginBottom: 12 }}>{[3, 7, 14, 30].map((d) => (<button key={d} onClick={() => setData((x) => ({ ...x, alertDays: d }))} style={{ flex: 1, background: data.alertDays === d ? T.accent : T.accentSoft, color: data.alertDays === d ? T.onAccent : T.text, border: `1px solid ${data.alertDays === d ? T.accent : T.border}`, borderRadius: 12, padding: "14px 4px", fontSize: 14, fontWeight: "bold", cursor: "pointer", fontFamily: T.font }}>{d}d</button>))}</div></>), canNext: true },
+    { icon: "bulb", title: "How often an extra idea?", subtitle: "Every week you get one focus to work on. Next to that: small ideas, as often as you like.", field: (<FrequencyChoice value={data.tipFrequency} onChange={(v) => setData((x) => ({ ...x, tipFrequency: v }))} />), canNext: true },
     { icon: "mail", title: "A weekly email?", subtitle: "A short check-in and a look back on your week. Off unless you turn it on.", field: (<>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
         {[{ value: false, label: "No emails", hint: "Everything stays in the app." }, { value: true, label: "Yes, once a week", hint: "You can turn it off at any time." }].map((o) => {
@@ -274,6 +279,11 @@ function MainApp({ partnerData }) {
   const [prefSaved, setPrefSaved] = useState(false);
   const [tips, setTips] = useState([]);
   const [pendingReactionId, setPendingReactionId] = useState(null);
+  // Weekthema, frequentie van extra ideeën en "Plan it" (zie src/weekly.js).
+  const [week, setWeek] = useState(null);
+  const [tipSchedule, setTipSchedule] = useState({ ideaToday: true, nextIdeaDate: null });
+  const [tipFrequency, setTipFrequency] = useState(undefined); // undefined = laden, null = nog niet gekozen
+  const [planIt, setPlanIt] = useState(null); // { title, tipId?, weeklyProgressId? }
   const [nudgeMessage, setNudgeMessage] = useState(null);
   const [showFirstAidKit, setShowFirstAidKit] = useState(false);
 
@@ -451,6 +461,9 @@ function MainApp({ partnerData }) {
 
       setTips(data.tips);
       if (data.seenToday) setTipIndex(1);
+      setTipSchedule({ ideaToday: data.ideaToday !== false, nextIdeaDate: data.nextIdeaDate || null });
+      // Na get-tips: die maakt de week zo nodig al aan.
+      setWeek(await loadWeek());
     }
 
     loadTips();
@@ -468,6 +481,8 @@ function MainApp({ partnerData }) {
         setNotifyTime(data.notify_time ?? "09:00");
         setNotifyTipEmail(data.notify_tip_email ?? false);
       }
+      // Kolom ontbreekt (migratie nog niet uitgevoerd): geen intro tonen.
+      setTipFrequency(data && !("tip_frequency" in data) ? "daily" : data?.tip_frequency ?? null);
     }
     loadPreferences();
   }, []);
@@ -661,6 +676,29 @@ function MainApp({ partnerData }) {
       .eq("id", id);
     if (newDone) setPendingReactionId(id);
     else setPendingReactionId(null);
+
+    // Ingeplande tip: afvinken = gedaan (telt als afgeronde tip, net als Done op Home).
+    const r = reminders.find((x) => x.id === id);
+    if (newDone && r?.tip_id && currentUser) {
+      await supabase.from("tip_ratings").upsert({ user_id: currentUser.id, tip_id: r.tip_id, rating: "up", created_at: new Date().toISOString() }, { onConflict: "user_id,tip_id", ignoreDuplicates: true });
+    }
+    // Ingepland weekthema: afvinken = een stap (challenge) of afgerond (reflectief); terugzetten = eraf.
+    if (r?.weekly_progress_id && week?.id === r.weekly_progress_id) {
+      if (week.theme.kind === "challenge") setWeek(await stepCount(week, newDone ? 1 : -1));
+      else if (newDone && !week.completed_at) setWeek(await updateWeek(week, { completed_at: new Date().toISOString() }));
+    }
+  }
+
+  async function refreshReminders() {
+    if (!currentUser) return;
+    const { data: fresh } = await supabase.from("reminders").select("*").eq("user_id", currentUser.id).order("date", { ascending: true });
+    if (fresh) setReminders(fresh);
+  }
+
+  async function saveTipFrequency(value) {
+    setTipFrequency(value);
+    if (!currentUser) return;
+    await supabase.from("user_preferences").upsert({ user_id: currentUser.id, tip_frequency: value, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
   }
 
   // Reactie bij een afgevinkte To-do (zie src/reactions.js). De dag is de dag van afvinken.
@@ -730,6 +768,12 @@ function MainApp({ partnerData }) {
       showFirstAidKit={showFirstAidKit}
       setShowFirstAidKit={setShowFirstAidKit}
       onOpenProfile={() => { setFocusProfile(true); setTab("score"); }}
+      week={week}
+      setWeek={setWeek}
+      reminders={reminders}
+      tipSchedule={tipSchedule}
+      onPlan={(title, extra = {}) => setPlanIt({ title, ...extra })}
+      onOpenTodo={() => setTab("reminders")}
     />
   </ErrorBoundary>
 )}
@@ -774,6 +818,8 @@ function MainApp({ partnerData }) {
             setNotifyTime={setNotifyTime}
             notifyTipEmail={notifyTipEmail}
             setNotifyTipEmail={setNotifyTipEmail}
+            tipFrequency={tipFrequency || "daily"}
+            setTipFrequency={saveTipFrequency}
             showTheCode={showTheCode}
             setShowTheCode={setShowTheCode}
             isPremium={isPremium()}
@@ -835,6 +881,17 @@ function MainApp({ partnerData }) {
           </div>
         </div>
       )}
+
+      {planIt && (
+        <PlanItSheet
+          title={planIt.title}
+          tipId={planIt.tipId}
+          weeklyProgressId={planIt.weeklyProgressId}
+          onClose={() => setPlanIt(null)}
+          onSaved={async () => { setPlanIt(null); await refreshReminders(); }}
+        />
+      )}
+      {tipFrequency === null && <WhatsNew onDone={saveTipFrequency} />}
 
       {showAddReminder && (
         <div style={{ ...css.modal, alignItems: "flex-end", overflowY: "auto" }} onClick={() => setShowAddReminder(false)}>

@@ -8,10 +8,13 @@
 // tip_ratings, in de tijdzone van de gebruiker. Duimpjes omlaag ook uit tip_ratings.
 // 2026-12-08: alleen nog tip_ratings (de tipmail zet ook een seen_tips-regel). Wie alles
 // heeft gezien, krijgt de langst geleden geziene tips; er wordt niets meer gewist.
+// 2026-12-13: weekthema's. Tips uit het gebied van deze week komen eerst; de app krijgt ook
+// ideaToday/nextIdeaDate mee (frequentie van extra ideeën, zie _shared/frequency.ts).
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient } from "../_shared/admin-client.ts";
 import { getSessionUser } from "../_shared/user-auth.ts";
+import { isIdeaDay, nextIdeaDate } from "../_shared/frequency.ts";
 
 
 // Alle tipkolommen behalve submitted_by (gebruikers-id van de inzender; niet naar de client).
@@ -64,12 +67,25 @@ serve(async (req) => {
 
   const { data: userPref } = await supabase
     .from("user_preferences")
-    .select("daily_tip_id, daily_tip_date, timezone")
+    .select("daily_tip_id, daily_tip_date, timezone, tip_frequency")
     .eq("user_id", userId)
     .maybeSingle();
 
   const timeZone = userPref?.timezone || "Europe/Amsterdam";
   const seenToday = await doneToday(supabase, userId, timeZone);
+
+  // Frequentie van extra ideeën en het gebied van deze week (maakt de week aan als die er nog niet is).
+  const localToday = localDate(new Date(), timeZone);
+  const schedule = {
+    ideaToday: isIdeaDay(userPref?.tip_frequency, localToday),
+    nextIdeaDate: nextIdeaDate(userPref?.tip_frequency, localToday),
+  };
+  let weekArea: string | null = null;
+  const { data: week } = await supabase.rpc("ensure_week", { p_user: userId, p_today: localToday });
+  if (week?.theme_id) {
+    const { data: theme } = await supabase.from("weekly_themes").select("category_tag").eq("id", week.theme_id).maybeSingle();
+    weekArea = theme?.category_tag ?? null;
+  }
 
   if (userPref?.daily_tip_id && userPref?.daily_tip_date === today) {
     const { data: dailyTip } = await supabase
@@ -91,6 +107,7 @@ serve(async (req) => {
         JSON.stringify({
           tips: [dailyTip, ...(otherTips || [])],
           seenToday,
+          ...schedule,
           dailyTipFromEmail: true,
           maxDifficulty: 1,
           weakestCategory: null,
@@ -126,7 +143,9 @@ serve(async (req) => {
     { category: "awareness",     score: assessment?.awareness || 3 },
     { category: "priority",      score: assessment?.priority || 3 },
     { category: "appreciation",  score: assessment?.appreciation || 3 },
-  ].sort((a, b) => a.score - b.score);
+  ].sort((a, b) => a.score - b.score)
+   // Het gebied van deze week eerst: extra ideeën ondersteunen het weekthema.
+   .sort((a, b) => Number(b.category === weekArea) - Number(a.category === weekArea));
 
   // ── 3. SEEN TIPS + DOWN RATINGS ─────────────────────────────
   const { data: seenData } = await supabase
@@ -215,7 +234,9 @@ serve(async (req) => {
         .sort(() => Math.random() - 0.5);
     }
   } else {
-    sortedTips = unseenTips.sort(() => Math.random() - 0.5);
+    sortedTips = unseenTips
+      .sort(() => Math.random() - 0.5)
+      .sort((a, b) => Number(b.category_tag === weekArea) - Number(a.category_tag === weekArea));
   }
 
   // ── 7. VANDAAG AL GEDAAN? ────────────────────────────────────
@@ -226,6 +247,7 @@ serve(async (req) => {
     JSON.stringify({
       tips: sortedTips,
       seenToday,
+      ...schedule,
       maxDifficulty,
       weakestCategory: categoryScores[0]?.category || null,
     }),
